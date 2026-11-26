@@ -25,8 +25,10 @@ test: testes/testes
 	./testes/testes
 
 # 4. Regra de padrão
-obj/%.o: src/%.c
-	mkdir -p obj
+obj:
+	mkdir -p $@
+
+obj/%.o: src/%.c | obj
 	$(CC) $(CFLAGS) -c $< -o $@
 
 # 5. Limpeza
