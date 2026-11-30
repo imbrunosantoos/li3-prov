@@ -1,6 +1,6 @@
 # 1. Variáveis
 CC      = gcc
-CFLAGS  = -Wall -Wextra -std=c11 -O2 -D_DEFAULT_SOURCE -Iinclude `pkg-config --cflags glib-2.0` -MMD
+CFLAGS  = -Wall -Wextra -std=c11 -O2 -D_DEFAULT_SOURCE -Iinclude `pkg-config --cflags glib-2.0` -MMD -MP
 LDFLAGS = `pkg-config --libs glib-2.0`
 
 SRC    := $(wildcard src/*.c)
@@ -9,7 +9,7 @@ COMUNS := $(filter-out obj/main.o obj/main_testes.o obj/main_interativo.o, $(OBJ
 
 # 2. Alvo por omissão
 .PHONY: all clean test debug
-all: programa-principal programa-testes programa-interativo
+all: programa-principal programa-testes
 
 # 3. Executáveis
 programa-principal: obj/main.o $(COMUNS)
