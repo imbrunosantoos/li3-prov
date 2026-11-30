@@ -1,19 +1,27 @@
 #Executáveis
 programa-principal
 programa-testes
+programa-interativo
 testes/testes
 
 #Ficheiros 
 *.o
+obj/
 
 #Resultados gerados pelo programa
 resultados/*
 !resultados/.gitkeep 
 #ignora todos menos esse ficheiro(regra do guião)
+resultados-com-erros/
+resultados-esperados/*
+!resultados-esperados/.gitkeep
 
 #Datasets
 dataset/
 dataset-erros/
+com-erros/
+sem-erros/
+input.txt
 
 #ficheiro que o make cria sozinho
 *.dSYM
