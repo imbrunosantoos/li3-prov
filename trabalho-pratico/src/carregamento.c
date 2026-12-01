@@ -12,7 +12,7 @@
 #include "encomenda.h"
 #include "gestor_encomendas.h"
 #include "gestor_linhas_encomenda.h"
-
+#include <stdlib.h>
 // tamanho máximo de uma linha do CSV
 #define MAX_CAMPOS 10
 
