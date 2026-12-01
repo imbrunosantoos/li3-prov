@@ -13,7 +13,8 @@
 #include "gestor_encomendas.h"
 #include "gestor_linhas_encomenda.h"
 #include <stdlib.h>
-// tamanho máximo de uma linha do CSV
+
+// número máximo de campos numa linha do CSV 
 #define MAX_CAMPOS 10
 
 // função que trata uma linha já separada em campos
@@ -156,9 +157,6 @@ static bool processar_linha (char **campos, int n, void *ctx) {
     const Produto *prod = gestor_produtos_procurar(c->gp, campos[1]);
     if (prod == NULL)
         return false;
-    // o par (encomenda, produto) é único, repetido é inválido
-    if (gestor_linha_encomenda_existe_par(c->gl, campos[0], campos[1]))
-        return false;
     int quantidade;
     int64_t cents;
     validar_quantidade (campos [2], &quantidade);
@@ -168,6 +166,8 @@ static bool processar_linha (char **campos, int n, void *ctx) {
     LinhaEncomenda *l = linha_encomenda_nova (encomenda_get_id(enc), produto_get_id(prod), quantidade, cents);
     if (!l)
         return false;
+    // o par (encomenda, produto) é único: o inserir já verifica se o par existe
+    // e devolve false se for repetido, por isso não se procura duas vezes
     if (!gestor_linha_encomenda_inserir(c->gl, l))
         return false;
     // só as linhas aceites contam, e o estado da encomenda diz se entram nas estatísticas
