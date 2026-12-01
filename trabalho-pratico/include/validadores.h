@@ -54,6 +54,14 @@ bool  validar_preco (const char *texto, int64_t *cents);
 bool validar_quantidade (const char *texto, int *quantidade);
 
 /**
+ * @brief               Verifica se a classificação é um só dígito de 1 a 5
+ * @param texto         Classificação em texto
+ * @param classificacao Onde escrever a classificação, ou NULL para só validar
+ * @return              true se a classificação for válida
+ */
+bool validar_classificacao (const char *texto, int *classificacao);
+
+/**
  * @brief Valida o estado de um produto, que só pode ser "ativo" ou "descontinuado" (em minúsculas)
  * @param texto  Estado a validar
  * @param estado Se não for NULL, recebe o estado convertido
