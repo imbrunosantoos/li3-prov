@@ -37,7 +37,7 @@ void indice_compras_destroy(IndiceCompras *ic);
  * @return true se a linha foi tratada (registada, ou ignorada por ser de uma encomenda
  *         cancelada), false se algum argumento for NULL ou se faltar memória
  */
-bool indice_compras_registrar(IndiceCompras *ic, const char *id_cliente, const char *id_produto, int64_t subtotal_cents, EstadoEncomenda estado);
+bool indice_compras_registrar(IndiceCompras *ic, const char *id_cliente, const char *id_produto, EstadoEncomenda estado);
 
 /**
  * @brief Arruma o índice depois de registadas todas as linhas
