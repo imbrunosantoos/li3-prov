@@ -141,6 +141,8 @@ static void escreve_caminhos(const char *pasta, const char *nome, char *entrada,
 
 Dados *dados_carregar(const char *pasta, bool escrever_erros)
 {
+    int soma = 0;
+
     Dados *d = dados_criar();
 
     if (d == NULL)
@@ -156,23 +158,29 @@ Dados *dados_carregar(const char *pasta, bool escrever_erros)
 
     escreve_caminhos(pasta, "vendedores", caminho_entrada, caminho_saida, sizeof(caminho_entrada));
 
-    carregar_vendedores(caminho_entrada, erros, d->vendedores);
+    soma += carregar_vendedores(caminho_entrada, erros, d->vendedores);
 
     escreve_caminhos(pasta, "clientes", caminho_entrada, caminho_saida, sizeof(caminho_entrada));
 
-    carregar_clientes(caminho_entrada, erros, d->clientes);
+    soma += carregar_clientes(caminho_entrada, erros, d->clientes);
 
     escreve_caminhos(pasta, "produtos", caminho_entrada, caminho_saida, sizeof(caminho_entrada));
 
-    carregar_produtos(caminho_entrada, erros, d->produtos, d->vendedores);
+    soma += carregar_produtos(caminho_entrada, erros, d->produtos, d->vendedores);
 
     escreve_caminhos(pasta, "encomendas", caminho_entrada, caminho_saida, sizeof(caminho_entrada));
 
-    carregar_encomendas(caminho_entrada, erros, d->encomendas, d->clientes);
+    soma += carregar_encomendas(caminho_entrada, erros, d->encomendas, d->clientes);
 
     escreve_caminhos(pasta, "linhas_encomenda", caminho_entrada, caminho_saida, sizeof(caminho_entrada));
 
-    carregar_linhas(caminho_entrada, erros, d->linhasencomendas, d->encomendas, d->produtos, d->estatisticas);
+    soma += carregar_linhas(caminho_entrada, erros, d->linhasencomendas, d->encomendas, d->produtos, d->estatisticas);
+
+    if (soma < 0)
+    {
+        dados_destruir(d);
+        return NULL;
+    }
 
     gestor_estatisticas_construir_ranking(d->estatisticas, d->produtos);
 

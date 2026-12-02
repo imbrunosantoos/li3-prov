@@ -16,7 +16,7 @@ int main(int argc, char **argv)
     struct timespec inicio, fim;
     clock_gettime(CLOCK_MONOTONIC, &inicio);
 
-    Dados *d = dados_carregar(argv[1], true);
+    Dados *d = dados_carregar(argv[1], false);
 
     if (d == NULL)
     {

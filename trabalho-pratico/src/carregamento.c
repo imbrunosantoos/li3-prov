@@ -31,29 +31,33 @@ static int carregar_ficheiro (const char *entrada, const char *erros, ProcessarL
         perror("ERRO AO ABRIR FICHEIRO DE ENTRADA");
         return -1;
     }
-    FILE *f_er = fopen (erros, "w");
-    if (!f_er) {
-        perror("ERRO AO ABRIR FICHEIRO DE ERROS");
-        fclose(f_in);
-        return -1;
+    FILE *f_er = NULL;
+    if (erros != NULL){
+        f_er = fopen (erros, "w");
+        if (!f_er) {
+            perror("ERRO AO ABRIR FICHEIRO DE ERROS");
+            fclose(f_in);
+            return -1;
+        }
     }
     char *buffer = NULL;
     size_t tam = 0;
     char *campos [MAX_CAMPOS];
-    if (getline(&buffer, &tam, f_in) != -1)
+    if (getline(&buffer, &tam, f_in) != -1 && (f_er != NULL))
         fputs (buffer, f_er);
     while (getline(&buffer, &tam, f_in) != -1) {
         char *linha_copia = strdup(buffer);
         if (!linha_copia) break;
         linha_copia[strcspn (linha_copia, "\r\n")] = '\0';
         int n = separar_campos(linha_copia, campos, MAX_CAMPOS, ";");
-        if (!processar(campos, n, ctx))
+        if (!processar(campos, n, ctx) && (f_er != NULL))
             fputs(buffer, f_er);
         free(linha_copia);
     }
     free(buffer);
     fclose (f_in);
-    fclose (f_er);
+    if (f_er != NULL)
+        fclose (f_er);
     return 0;
 }
 
