@@ -24,10 +24,10 @@ IndiceCompras *indice_compras_create(void);
 void indice_compras_destroy(IndiceCompras *ic);
 
 /**
- * @brief Regista uma linha de encomenda: o cliente comprou o produto por este subtotal
+ * @brief Regista uma linha de encomenda: o cliente comprou este produto
  *
  * As linhas de encomendas canceladas são ignoradas, porque não contam como compra,
- * mas isso não é um erro(pelo guiao)
+ * mas isso não é um erro(tal como no gestor de estatisticas)
  *
  * @param ic             Índice onde registar
  * @param id_cliente     Id do cliente da encomenda
@@ -42,9 +42,9 @@ bool indice_compras_registrar(IndiceCompras *ic, const char *id_cliente, const c
 /**
  * @brief Arruma o índice depois de registadas todas as linhas
  *
- * Ordena a página de cada cliente por id de produto e junta numa só entrada as compras
- * repetidas do mesmo produto, somando os subtotais, ordena também a página de cada
- * produto por id de cliente e tira os clientes repetidos
+ * Ordena a página de cada cliente por id de produto e a página de cada produto por id
+ * de cliente, tirando os repetidos (um produto comprado em várias encomendas conta uma vez)
+ * Também ajusta cada página ao tamanho exato, para não guardar espaço a mais
  * 
  * @param ic Índice a fechar
  */
@@ -53,11 +53,11 @@ void indice_compras_fechar(IndiceCompras *ic);
 /**
  * @brief Diz se um cliente comprou um produto numa encomenda não cancelada
  *
- * obs: só depois de usar a funcao indice_compras_fechar
+ * Só dá respostas certas depois do indice_compras_fechar
  * 
  * @param ic         Índice onde procurar
  * @param id_cliente Id do cliente
- * @param id_produto Id do produt.
+ * @param id_produto Id do produto
  *
  * @return true se o cliente comprou o produto, false se não comprou, se não tiver
  *         compras nenhumas, ou se algum argumento for NULL
