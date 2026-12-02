@@ -2,7 +2,6 @@
 #define INDICE_COMPRAS_H
 
 #include <stdbool.h>
-#include <stdint.h>
 #include "encomenda.h"
 
 typedef struct indiceCompras IndiceCompras;
@@ -33,7 +32,6 @@ void indice_compras_destroy(IndiceCompras *ic);
  * @param ic             Índice onde registar
  * @param id_cliente     Id do cliente da encomenda
  * @param id_produto     Id do produto da linha
- * @param subtotal_cents Subtotal da linha, em cêntimos (quantidade × preço unitário)
  * @param estado         Estado da encomenda a que a linha pertence
  *
  * @return true se a linha foi tratada (registada, ou ignorada por ser de uma encomenda
