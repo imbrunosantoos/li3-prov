@@ -37,11 +37,14 @@ void indice_compras_destroy(IndiceCompras *ic){
 bool indice_compras_registrar(IndiceCompras *ic, const char *id_cliente, const char *id_produto, EstadoEncomenda estado){
     if (ic == NULL || id_produto == NULL || id_cliente == NULL) return false;
 
+    // as encomendas canceladas não contam como compra, mas isso não é um erro
     if (estado == ENCOMENDA_CANCELADA) return true;
 
+    // caderno B- na página do produto fica quem o comprou (o cliente)
     GPtrArray *pagina_produto = g_hash_table_lookup(ic->por_produto, id_produto);
 
     if (pagina_produto == NULL){
+        // página sem função de libertar-os ids lá dentro são dos gestores, não do índice
         pagina_produto = g_ptr_array_new();
         g_hash_table_insert (ic->por_produto, (gpointer)id_produto, pagina_produto);
     }
@@ -49,11 +52,13 @@ bool indice_compras_registrar(IndiceCompras *ic, const char *id_cliente, const c
             
     GPtrArray *pagina_cliente = g_hash_table_lookup(ic->por_cliente, id_cliente);
 
+    // caderno A: na página do cliente fica o que ele comprou (o produto)
     if (pagina_cliente == NULL){
         pagina_cliente = g_ptr_array_new();
         g_hash_table_insert (ic->por_cliente, (gpointer)id_cliente, pagina_cliente);
     }
             g_ptr_array_add(pagina_cliente, (gpointer)id_produto);
 
+    // os repetidos (o mesmo par em várias encomendas) ficam por agora, o fechar tira-os
     return true;
 }
