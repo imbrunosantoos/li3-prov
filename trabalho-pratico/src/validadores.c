@@ -109,6 +109,13 @@ bool validar_quantidade (const char *texto, int *quantidade) {
     }
     return true;
 }
+
+bool validar_classificacao (const char *texto, int *classificacao) {
+    if (!texto || texto[0] < '1' || texto[0] > '5' || texto[1] != '\0') return false;
+    if (classificacao != NULL) *classificacao = texto[0] - '0';
+    return true;
+}
+
 // as funções validar_linha_* só verificam a sintaxe de cada campo
 // se a referência existe (vendedor, cliente, ...) verifica-se no carregamento
 bool validar_linha_produto (const char **campos, int n_campos) {
