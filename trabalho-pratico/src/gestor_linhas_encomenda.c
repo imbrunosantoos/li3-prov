@@ -65,14 +65,19 @@ bool gestor_linha_encomenda_inserir(GestorLinhaEncomenda *gl, LinhaEncomenda *le
 }
 
 bool gestor_linha_encomenda_existe_par(const GestorLinhaEncomenda *gl, const char *id_encomenda, const char *id_produto){
-    if (id_produto == NULL) return false;
-    // gl e id_encomenda NULL já são tratados pelo num_linhas
+    if (id_produto == NULL || gl == NULL ||  id_encomenda == NULL)  return false;
 
-    int n = gestor_linha_encomenda_num_linhas(gl, id_encomenda);
+    // vai-se buscar a gaveta da encomenda uma só vez e fica guardada aqui;
+    // pedir cada linha ao get_linha voltava à tabela duas vezes por linha,
+    // e com encomendas de ~48 linhas isso tornava a carga muito lenta
+    GPtrArray *gaveta = g_hash_table_lookup(gl->linhas, id_encomenda);
 
-     // percorre as linhas da encomenda e procura uma do mesmo produto
-    for (int i = 0; i < n; i++){
-        const LinhaEncomenda *le = gestor_linha_encomenda_get_linha(gl, id_encomenda, i);
+    if (gaveta == NULL) return false;
+    
+    // percorre as linhas da encomenda e procura uma do mesmo produto
+    // o i é guint porque o len também é sem sinal
+    for (guint i = 0; i < gaveta->len; i++){
+        const LinhaEncomenda *le = g_ptr_array_index(gaveta, i);
         // strcmp devolve 0 quando as duas strings são iguais
         if (strcmp(linha_encomenda_get_id_produto(le), id_produto) == 0) return true;
     }
