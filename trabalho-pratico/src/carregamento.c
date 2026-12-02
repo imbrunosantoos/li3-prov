@@ -12,15 +12,20 @@
 #include "encomenda.h"
 #include "gestor_encomendas.h"
 #include "gestor_linhas_encomenda.h"
+#include <stdlib.h>
 
-// tamanho máximo de uma linha do CSV
-#define TAM_BUFFER 1024
+// número máximo de campos numa linha do CSV 
+#define MAX_CAMPOS 10
 
-typedef enum { TIPO_CLIENTE, TIPO_VENDEDOR } TipoEntidade;
-
-// clientes e vendedores têm o mesmo ciclo, só mudam a validação e o gestor
-// por isso partilham esta função e o tipo diz qual dos dois usar
-static int carregar_csv (const char *entrada, const char *erros,TipoEntidade tipo, GestorClientes *gc, GestorVendedores *gv) {
+// função que trata uma linha já separada em campos
+// devolve true se a linha foi aceite e guardada, false se vai para os erros
+// o ctx é um void * porque cada ficheiro precisa de gestores diferentes
+typedef bool (*ProcessarLinha)(char **campos, int n, void *ctx);
+ 
+ 
+// o ciclo é igual para todos os ficheiros, só muda o que se faz com cada linha
+// por isso essa parte vem de fora, na função processar
+static int carregar_ficheiro (const char *entrada, const char *erros, ProcessarLinha processar, void *ctx) {
     FILE *f_in = fopen (entrada, "r");
     if (!f_in) {
         perror("ERRO AO ABRIR FICHEIRO DE ENTRADA");
@@ -29,228 +34,182 @@ static int carregar_csv (const char *entrada, const char *erros,TipoEntidade tip
     FILE *f_er = fopen (erros, "w");
     if (!f_er) {
         perror("ERRO AO ABRIR FICHEIRO DE ERROS");
-        fclose(f_in); // o de entrada já estava aberto, senão ficava aberto
-        return -1;
-    }
-    // buffer guarda a linha original (vai para os erros tal e qual)
-    // linha_copia é a que o separar_campos estraga, ao trocar os ';' por '\0'
-    char buffer [TAM_BUFFER];
-    char linha_copia [TAM_BUFFER];
-    char *campos [10];
-     // o cabeçalho vai logo para o ficheiro de erros
-    if (fgets(buffer, sizeof(buffer), f_in)!=NULL)
-        fputs (buffer, f_er);
-    while  (fgets(buffer, sizeof(buffer), f_in)!=NULL) {
-        strcpy(linha_copia, buffer);
-         // tira o \r\n do fim, senão a data chegava ao validador com 11 caracteres
-        linha_copia[strcspn (linha_copia, "\r\n")] = '\0';
-        int n = separar_campos(linha_copia, campos, 10, ";");
-        // ok só passa a true se a linha for válida e o gestor a aceitar
-        bool ok = false;
-
-        if (tipo == TIPO_CLIENTE) {
-            if (validar_linha_cliente((const char **)campos, n)) {
-                Cliente *c = cliente_novo(campos[0], campos[1], campos[2], campos[3]);
-                // o gestor fica dono do cliente (destrói-o se o recusar)
-                if (c) ok = gestor_clientes_inserir(gc, c);
-            }
-        } else {
-            if (validar_linha_vendedor((const char **)campos, n)) {
-                Vendedor *v = vendedor_novo(campos[0], campos[1], campos[2], campos[3]);
-                if (v) ok = gestor_vendedores_inserir(gv, v);
-            }
-        }
-         // linha inválida ou recusada: vai para os erros com o \n original
-        if (!ok)
-            fputs(buffer, f_er);
-       
-       
-    }
-    // o fclose do ficheiro de erros garante que tudo foi escrito em disco
-     fclose (f_in);
-     fclose (f_er);
-     return 0;
-}
-
-
-
-int carregar_clientes (const char *entrada, const char *erros, GestorClientes *gc) {
-    return carregar_csv(entrada, erros, TIPO_CLIENTE, gc, NULL);
-}
-
-
-
-int carregar_vendedores (const char *entrada, const char *erros, GestorVendedores *gv) {
-    return carregar_csv(entrada, erros, TIPO_VENDEDOR , NULL, gv);
-}
-// produtos precisa do gestor de vendedores para confirmar que o vendedor existe
-int carregar_produtos (const char *entrada, const char *erros, GestorProdutos *gp, GestorVendedores *gv) {
-    // abrir os ficheiros e copiar o cabeçalho: igual ao carregar_csv
-    FILE *f_in = fopen (entrada, "r");
-    if (!f_in) {
-        perror("ERRO AO ABRIR FICHEIRO DE PRODUTOS");
-        return -1;
-    }
-    FILE *f_er = fopen (erros, "w");
-    if (!f_er) {
-        perror("ERRO AO ABRIR FICHEIRO DE ERROS DE PRODUTOS");
         fclose(f_in);
         return -1;
     }
-    char buffer [TAM_BUFFER];
-    char linha_copia [TAM_BUFFER];
-    char *campos [10];
-    if (fgets(buffer, sizeof(buffer), f_in)!=NULL)
+    char *buffer = NULL;
+    size_t tam = 0;
+    char *campos [MAX_CAMPOS];
+    if (getline(&buffer, &tam, f_in) != -1)
         fputs (buffer, f_er);
-    while  (fgets(buffer, sizeof(buffer), f_in)!=NULL) {
-        strcpy(linha_copia, buffer);
+    while (getline(&buffer, &tam, f_in) != -1) {
+        char *linha_copia = strdup(buffer);
+        if (!linha_copia) break;
         linha_copia[strcspn (linha_copia, "\r\n")] = '\0';
-        int n = separar_campos(linha_copia, campos, 10, ";");
-        // 1.º o formato dos campos, o continue passa logo à linha seguinte
-        if (!validar_linha_produto((const char **)campos, n)) {
+        int n = separar_campos(linha_copia, campos, MAX_CAMPOS, ";");
+        if (!processar(campos, n, ctx))
             fputs(buffer, f_er);
-            continue;
-        }
-         // 2.º a cascata: o vendedor tem de existir no gestor
-        // um vendedor inválido nunca entrou lá, por isso o produto também falha
-        if (gestor_vendedores_procurar(gv,campos[4]) == NULL) {
-            fputs(buffer, f_er);
-            continue;
-        }
-        // a linha já foi validada, aqui só se tiram os valores convertidos
-        int64_t cents;
-        EstadoProduto estado;
-        validar_preco(campos [3], &cents);
-        validar_estado_produto(campos [5], &estado);
-        Produto *p = produto_novo (campos [0], campos [1], campos [2] , cents, campos [4], estado);
-        if (!p) {
-            fputs(buffer, f_er);
-            continue;
-        }
-         // o gestor destrói o produto se o recusar, por isso não se destrói aqui
-        if (!gestor_produtos_inserir(gp, p))
-            fputs(buffer, f_er);
+        free(linha_copia);
     }
-    fclose(f_in);
-    fclose(f_er);
+    free(buffer);
+    fclose (f_in);
+    fclose (f_er);
     return 0;
-
-}
-
-// encomendas precisa do gestor de clientes para confirmar que o cliente existe
-int carregar_encomendas (const char *entrada, const char *erros, GestorEncomendas *ge, GestorClientes *gc) {
-     // abrir os ficheiros e copiar o cabeçalho: igual ao carregar_csv
-    FILE *f_in = fopen (entrada, "r");
-    if (!f_in) {
-        perror("ERRO AO ABRIR FICHEIRO DE ENCOMENDAS");
-        return -1;
-    }
-    FILE *f_er = fopen (erros, "w");
-    if (!f_er) {
-        perror("ERRO AO ABRIR FICHEIRO DE ERROS DE ENCOMENDAS");
-        fclose(f_in);
-        return -1;
-    }
-    char buffer [TAM_BUFFER];
-    char linha_copia [TAM_BUFFER];
-    char *campos [10];
-    if (fgets(buffer, sizeof(buffer), f_in)!=NULL)
-        fputs (buffer, f_er);
-    while  (fgets(buffer, sizeof(buffer), f_in)!=NULL) {
-        strcpy(linha_copia, buffer);
-        linha_copia[strcspn (linha_copia, "\r\n")] = '\0';
-        int n = separar_campos(linha_copia, campos, 10, ";");
-        if (!validar_linha_encomenda((const char **)campos, n)) {
-            fputs(buffer, f_er);
-            continue;
-        }
-         // cascata: o id_cliente é o campo 1 (a encomenda só tem 4 campos)
-        if (gestor_clientes_procurar(gc,campos[1]) == NULL) {
-            fputs(buffer, f_er);
-            continue;
-        }
-        // uma encomenda cancelada é válida, o estado só a exclui das estatísticas
-        EstadoEncomenda estado;
-        validar_estado_encomenda (campos[3], &estado);
-        Encomenda *e = encomenda_nova (campos [0], campos [1], campos [2] , estado);
-        if (!e) {
-            fputs(buffer, f_er);
-            continue;
-        }
-         // o gestor destrói a encomenda se a recusar
-        if (!gestor_encomendas_inserir(ge, e))
-            fputs(buffer, f_er);
-    }
-    fclose(f_in);
-    fclose(f_er);
-    return 0;
-
 }
 
 
+// o void * só leva um ponteiro, por isso quando são precisos vários gestores
+// junta-se tudo numa struct e passa-se o endereço dela
+typedef struct {
+    GestorProdutos *gp;
+    GestorVendedores *gv;
+} CtxProdutos;
+ 
+typedef struct {
+    GestorEncomendas *ge;
+    GestorClientes *gc;
+} CtxEncomendas;
+ 
+typedef struct {
+    GestorLinhaEncomenda *gl;
+    GestorEncomendas *ge;
+    GestorProdutos *gp;
+    GestorEstatisticas *gs;
+} CtxLinhas;
+ 
+ 
+// clientes só precisam do seu gestor, por isso o ctx é o próprio gestor
+static bool processar_cliente (char **campos, int n, void *ctx) {
+    GestorClientes *gc = (GestorClientes *) ctx;
+    if (!validar_linha_cliente((const char **)campos, n))
+        return false;
+    Cliente *c = cliente_novo(campos[0], campos[1], campos[2], campos[3]);
+    if (!c)
+        return false;
+    // o gestor fica dono do cliente (destrói-o se o recusar)
+    return gestor_clientes_inserir(gc, c);
+}
+ 
+ 
+static bool processar_vendedor (char **campos, int n, void *ctx) {
+    GestorVendedores *gv = (GestorVendedores *) ctx;
+    if (!validar_linha_vendedor((const char **)campos, n))
+        return false;
+    Vendedor *v = vendedor_novo(campos[0], campos[1], campos[2], campos[3]);
+    if (!v)
+        return false;
+    return gestor_vendedores_inserir(gv, v);
+}
+ 
+ 
+// produtos precisam do gestor de vendedores para confirmar que o vendedor existe
+static bool processar_produto (char **campos, int n, void *ctx) {
+    CtxProdutos *c = (CtxProdutos *) ctx;
+    // 1.º o formato dos campos
+    if (!validar_linha_produto((const char **)campos, n))
+        return false;
+    // 2.º a cascata: o vendedor tem de existir no gestor
+    // um vendedor inválido nunca entrou lá, por isso o produto também falha
+    if (gestor_vendedores_procurar(c->gv, campos[4]) == NULL)
+        return false;
+    // a linha já foi validada, aqui só se tiram os valores convertidos
+    int64_t cents;
+    EstadoProduto estado;
+    validar_preco(campos [3], &cents);
+    validar_estado_produto(campos [5], &estado);
+    Produto *p = produto_novo (campos [0], campos [1], campos [2] , cents, campos [4], estado);
+    if (!p)
+        return false;
+    // o gestor destrói o produto se o recusar, por isso não se destrói aqui
+    return gestor_produtos_inserir(c->gp, p);
+}
+ 
+ 
+// encomendas precisam do gestor de clientes para confirmar que o cliente existe
+static bool processar_encomenda (char **campos, int n, void *ctx) {
+    CtxEncomendas *c = (CtxEncomendas *) ctx;
+    if (!validar_linha_encomenda((const char **)campos, n))
+        return false;
+    // cascata: o id_cliente é o campo 1 (a encomenda só tem 4 campos)
+    if (gestor_clientes_procurar(c->gc, campos[1]) == NULL)
+        return false;
+    // uma encomenda cancelada é válida, o estado só a exclui das estatísticas
+    EstadoEncomenda estado;
+    validar_estado_encomenda (campos[3], &estado);
+    Encomenda *e = encomenda_nova (campos [0], campos [1], campos [2] , estado);
+    if (!e)
+        return false;
+    // o gestor destrói a encomenda se a recusar
+    return gestor_encomendas_inserir(c->ge, e);
+}
+ 
+ 
 // as linhas dependem de três gestores: encomendas e produtos (consulta) e estatísticas (atualiza)
+static bool processar_linha (char **campos, int n, void *ctx) {
+    CtxLinhas *c = (CtxLinhas *) ctx;
+    if (!validar_linha_linhas_encomenda((const char **)campos, n))
+        return false;
+    // cascata: a encomenda e o produto têm de existir
+    // guardam-se os ponteiros porque se precisam de ids e do estado mais abaixo
+    const Encomenda *enc = gestor_encomendas_procurar(c->ge, campos[0]);
+    if (enc == NULL)
+        return false;
+    const Produto *prod = gestor_produtos_procurar(c->gp, campos[1]);
+    if (prod == NULL)
+        return false;
+    int quantidade;
+    int64_t cents;
+    validar_quantidade (campos [2], &quantidade);
+    validar_preco(campos[3], &cents);
+    // a linha aponta para os ids da encomenda e do produto que já existem
+    // em vez de os copiar com strdup, para poupar memória em milhões de linhas
+    LinhaEncomenda *l = linha_encomenda_nova (encomenda_get_id(enc), produto_get_id(prod), quantidade, cents);
+    if (!l)
+        return false;
+    // o par (encomenda, produto) é único: o inserir já verifica se o par existe
+    // e devolve false se for repetido, por isso não se procura duas vezes
+    if (!gestor_linha_encomenda_inserir(c->gl, l))
+        return false;
+    // só as linhas aceites contam, e o estado da encomenda diz se entram nas estatísticas
+    gestor_estatisticas_registrar_linha(c->gs, l, encomenda_get_estado_encomenda(enc));
+    return true;
+}
+ 
+ 
+// as funções públicas ficam com a mesma assinatura, por isso o main não muda
+// cada uma só diz ao carregar_ficheiro que função usar e que gestores lhe dar
+ 
+int carregar_clientes (const char *entrada, const char *erros, GestorClientes *gc) {
+    return carregar_ficheiro(entrada, erros, processar_cliente, gc);
+}
+ 
+ 
+int carregar_vendedores (const char *entrada, const char *erros, GestorVendedores *gv) {
+    return carregar_ficheiro(entrada, erros, processar_vendedor, gv);
+}
+ 
+ 
+int carregar_produtos (const char *entrada, const char *erros, GestorProdutos *gp, GestorVendedores *gv) {
+    CtxProdutos c;
+    c.gp = gp;
+    c.gv = gv;
+    return carregar_ficheiro(entrada, erros, processar_produto, &c);
+}
+ 
+ 
+int carregar_encomendas (const char *entrada, const char *erros, GestorEncomendas *ge, GestorClientes *gc) {
+    CtxEncomendas c;
+    c.ge = ge;
+    c.gc = gc;
+    return carregar_ficheiro(entrada, erros, processar_encomenda, &c);
+}
+ 
+ 
 int carregar_linhas (const char *entrada, const char *erros, GestorLinhaEncomenda *gl, GestorEncomendas *ge, GestorProdutos *gp, GestorEstatisticas *gs) {
-     // abrir os ficheiros e copiar o cabeçalho: igual ao carregar_csv
-    FILE *f_in = fopen (entrada, "r");
-    if (!f_in) {
-        perror("ERRO AO ABRIR FICHEIRO DE LINHAS");
-        return -1;
-    }
-    FILE *f_er = fopen (erros, "w");
-    if (!f_er) {
-        perror("ERRO AO ABRIR FICHEIRO DE ERROS DE LINHAS");
-        fclose(f_in);
-        return -1;
-    }
-    char buffer [TAM_BUFFER];
-    char linha_copia [TAM_BUFFER];
-    char *campos [10];
-    if (fgets(buffer, sizeof(buffer), f_in)!=NULL)
-        fputs (buffer, f_er);
-    while  (fgets(buffer, sizeof(buffer), f_in)!=NULL) {
-        strcpy(linha_copia, buffer);
-        linha_copia[strcspn (linha_copia, "\r\n")] = '\0';
-        int n = separar_campos(linha_copia, campos, 10, ";");
-        if (!validar_linha_linhas_encomenda((const char **)campos, n)) {
-            fputs(buffer, f_er);
-            continue;
-        }
-       // cascata: a encomenda e o produto têm de existir
-        // guardam-se os ponteiros porque se precisam de ids e do estado mais abaixo
-        const Encomenda *enc = gestor_encomendas_procurar(ge,campos[0]);
-        if (enc == NULL) {
-            fputs(buffer, f_er);
-            continue;
-        }
-        const Produto *prod = gestor_produtos_procurar(gp,campos[1]);
-        if (prod == NULL) {
-            fputs(buffer, f_er);
-            continue;
-        }
-       // o par (encomenda, produto) é único, repetido é inválido
-        if (gestor_linha_encomenda_existe_par(gl,campos[0],campos[1])) {
-            fputs(buffer, f_er);
-            continue;
-        }
-       int quantidade;
-       int64_t cents;
-       validar_quantidade (campos [2], &quantidade);
-       validar_preco(campos[3], &cents);
-         // a linha aponta para os ids da encomenda e do produto que já existem
-        // em vez de os copiar com strdup, para poupar memória em milhões de linhas
-        LinhaEncomenda *l = linha_encomenda_nova (encomenda_get_id(enc), produto_get_id(prod), quantidade, cents);       
-         if (!l) {
-            fputs(buffer, f_er);
-            continue;
-        }
-        if (!gestor_linha_encomenda_inserir(gl, l))
-            fputs(buffer, f_er);
-        else
-            // só as linhas aceites contam, e o estado da encomenda diz se entram nas estatísticas
-            gestor_estatisticas_registrar_linha(gs, l, encomenda_get_estado_encomenda(enc));
-    }
-    fclose(f_in);
-    fclose(f_er);
-    return 0;
-
+    CtxLinhas c;
+    c.gl = gl;
+    c.ge = ge;
+    c.gp = gp;
+    c.gs = gs;
+    return carregar_ficheiro(entrada, erros, processar_linha, &c);
 }
