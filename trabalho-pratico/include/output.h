@@ -27,7 +27,7 @@ void output_campo(Output *o, const char *campo);
 
 /**
  * @brief   No fim de cada linha introduz "\n" para formatar
- * @param o Output onde escrever (criado com output_abrir)
+ * @param o Output onde escrever (criado com output_abrir ou output_ecra)
  */
 void output_fim_linha(Output *o);
 
