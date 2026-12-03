@@ -105,22 +105,26 @@ void indice_compras_fechar(IndiceCompras *ic){
 bool indice_compras_comprou(const IndiceCompras *ic, const char *id_cliente, const char *id_produto){
     if (ic == NULL || id_cliente == NULL || id_produto == NULL) return false;
 
+    // a página do cliente tem os produtos que ele comprou, já ordenados pelo fechar
    GPtrArray *pagina = g_hash_table_lookup(ic->por_cliente, id_cliente);
+   // sem página- o cliente nunca comprou nada
    if (pagina == NULL) return false;
-   
+
    guint inicio = 0;
    guint fim = pagina->len;
-
-    while(inicio < fim){
+   // pesquisa binária
+   while(inicio < fim){
         guint meio = inicio + (fim - inicio)/2;
         int r = strcmp (g_ptr_array_index(pagina, meio), id_produto);
 
         if (r == 0) return true;
 
+
+        // o do meio vem antes do procurado, por isso só pode estar a direita
         else if (r < 0) {
             inicio = meio + 1;
         }
-
+        //só pode estar à esquerda (fim = meio e não meio - 1(guint n pode ser negativo)
         else fim = meio;
     }
     return false;
