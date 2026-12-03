@@ -139,10 +139,19 @@ static void escreve_caminhos(const char *pasta, const char *nome, char *entrada,
     escreve_caminho("resultados", nome, saida, tam, "_errors.csv");
 }
 
+/**
+ * @brief    Usada quando uma carga falha: destrói os dados e devolve NULL
+ * @param d  Dados a serem apagados.
+ * @return   Devolve NULL.
+ */
+static Dados *carga_falha(Dados *d)
+{
+    dados_destruir(d);
+    return NULL;
+}
+
 Dados *dados_carregar(const char *pasta, bool escrever_erros)
 {
-    int soma = 0;
-
     Dados *d = dados_criar();
 
     if (d == NULL)
@@ -158,29 +167,28 @@ Dados *dados_carregar(const char *pasta, bool escrever_erros)
 
     escreve_caminhos(pasta, "vendedores", caminho_entrada, caminho_saida, sizeof(caminho_entrada));
 
-    soma += carregar_vendedores(caminho_entrada, erros, d->vendedores);
+    if (carregar_vendedores(caminho_entrada, erros, d->vendedores) < 0)
+        return carga_falha(d);
 
     escreve_caminhos(pasta, "clientes", caminho_entrada, caminho_saida, sizeof(caminho_entrada));
 
-    soma += carregar_clientes(caminho_entrada, erros, d->clientes);
+    if (carregar_clientes(caminho_entrada, erros, d->clientes) < 0)
+        return carga_falha(d);
 
     escreve_caminhos(pasta, "produtos", caminho_entrada, caminho_saida, sizeof(caminho_entrada));
 
-    soma += carregar_produtos(caminho_entrada, erros, d->produtos, d->vendedores);
+    if (carregar_produtos(caminho_entrada, erros, d->produtos, d->vendedores) < 0)
+        return carga_falha(d);
 
     escreve_caminhos(pasta, "encomendas", caminho_entrada, caminho_saida, sizeof(caminho_entrada));
 
-    soma += carregar_encomendas(caminho_entrada, erros, d->encomendas, d->clientes);
+    if (carregar_encomendas(caminho_entrada, erros, d->encomendas, d->clientes) < 0)
+        return carga_falha(d);
 
     escreve_caminhos(pasta, "linhas_encomenda", caminho_entrada, caminho_saida, sizeof(caminho_entrada));
 
-    soma += carregar_linhas(caminho_entrada, erros, d->linhasencomendas, d->encomendas, d->produtos, d->estatisticas);
-
-    if (soma < 0)
-    {
-        dados_destruir(d);
-        return NULL;
-    }
+    if (carregar_linhas(caminho_entrada, erros, d->linhasencomendas, d->encomendas, d->produtos, d->estatisticas) < 0)
+        return carga_falha(d);
 
     gestor_estatisticas_construir_ranking(d->estatisticas, d->produtos);
 
