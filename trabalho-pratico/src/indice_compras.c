@@ -103,6 +103,25 @@ void indice_compras_fechar(IndiceCompras *ic){
 
 
 bool indice_compras_comprou(const IndiceCompras *ic, const char *id_cliente, const char *id_produto){
+    if (ic == NULL || id_cliente == NULL || id_produto == NULL) return false;
 
+   GPtrArray *pagina = g_hash_table_lookup(ic->por_cliente, id_cliente);
+   if (pagina == NULL) return false;
+   
+   guint inicio = 0;
+   guint fim = pagina->len;
 
+    while(inicio < fim){
+        guint meio = inicio + (fim - inicio)/2;
+        int r = strcmp (g_ptr_array_index(pagina, meio), id_produto);
+
+        if (r == 0) return true;
+
+        else if (r < 0) {
+            inicio = meio + 1;
+        }
+
+        else fim = meio;
+    }
+    return false;
 }
