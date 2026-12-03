@@ -20,7 +20,7 @@ Output *output_ecra(char sep);
 
 /**
  * @brief       Escreve o campo dado dentro do ficheiro correspondente com o separador antes exceto no caso do primeiro campo
- * @param o     Output onde escrever (criado com output_abrir)
+ * @param o     Output onde escrever (criado com output_abrir ou output_ecra)
  * @param campo  O que se tem que escrever
  */
 void output_campo(Output *o, const char *campo);
