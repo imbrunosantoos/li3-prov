@@ -64,9 +64,11 @@ bool indice_compras_registrar(IndiceCompras *ic, const char *id_cliente, const c
 }
 
 static gint compara_ids(gconstpointer a, gconstpointer b){
+    // diz ao sort qual de dois ids vem primeiro-o sort_values passa os próprios ids
     return strcmp (a, b);
 }
 
+// arruma uma página: ordena-a e tira os repetidos, o foreach chama-a para cada página
 static void fechar_pagina(gpointer chave, gpointer valor, gpointer extra){
     (void)chave;
     (void)extra;
@@ -87,12 +89,14 @@ static void fechar_pagina(gpointer chave, gpointer valor, gpointer extra){
             m++;
         }
     }
+    // as primeiras m posições têm a página limpa, o que sobra no fim é lixo e é cortado
     g_ptr_array_set_size(pagina, m);
 
 }
 void indice_compras_fechar(IndiceCompras *ic){
     if(ic == NULL)return;
 
+    // o foreach chama o fechar_pagina para cada página dos dois cadernos
     g_hash_table_foreach(ic->por_cliente, fechar_pagina, NULL);
     g_hash_table_foreach(ic->por_produto, fechar_pagina, NULL);
 }
