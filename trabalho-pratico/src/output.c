@@ -57,15 +57,15 @@ void output_campo(Output *o, const char *campo)
 {
     if (o->primeiro_campo == false)
     {
-        fprintf(o->ficheiro, "%c", o->separador);
+        fputc(o->separador, o->ficheiro);
     }
-    fprintf(o->ficheiro, "%s", campo);
+    fputs(campo, o->ficheiro);
     o->primeiro_campo = false;
 }
 
 void output_fim_linha(Output *o)
 {
-    fprintf(o->ficheiro, "\n");
+    fputc('\n', o->ficheiro);
     o->primeiro_campo = true;
 }
 
