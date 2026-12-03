@@ -62,3 +62,43 @@ bool indice_compras_registrar(IndiceCompras *ic, const char *id_cliente, const c
     // os repetidos (o mesmo par em várias encomendas) ficam por agora, o fechar tira-os
     return true;
 }
+
+static gint compara_ids(gconstpointer a, gconstpointer b){
+    return strcmp (a, b);
+}
+
+static void fechar_pagina(gpointer chave, gpointer valor, gpointer extra){
+    (void)chave;
+    (void)extra;
+
+    GPtrArray *pagina = valor;
+    if(pagina->len == 0)return;
+
+    g_ptr_array_sort_values (pagina, compara_ids);
+
+    guint m = 1;
+
+    for(guint i = 1; i < pagina->len; i++){
+        gpointer atual = g_ptr_array_index(pagina, i);
+        gpointer ultimo = g_ptr_array_index(pagina, m - 1);
+        
+        if (strcmp(atual, ultimo) != 0){
+            pagina->pdata[m] = atual;
+            m++;
+        }
+    }
+    g_ptr_array_set_size(pagina, m);
+
+}
+void indice_compras_fechar(IndiceCompras *ic){
+    if(ic == NULL)return;
+
+    g_hash_table_foreach(ic->por_cliente, fechar_pagina, NULL);
+    g_hash_table_foreach(ic->por_produto, fechar_pagina, NULL);
+}
+
+
+bool indice_compras_comprou(const IndiceCompras *ic, const char *id_cliente, const char *id_produto){
+
+
+}
