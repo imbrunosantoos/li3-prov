@@ -6,7 +6,7 @@
 
 // os dois "cadernos" do índice:
 // por_cliente: id do cliente -> página com os ids dos produtos que ele comprou
-// por_produto: id do produto -> página com os ids dos clientes que o compraramstruct indiceCompras {
+// por_produto: id do produto -> página com os ids dos clientes que o compraramstruct indiceCompras 
 struct indiceCompras{
     GHashTable *por_cliente;
     GHashTable *por_produto;
