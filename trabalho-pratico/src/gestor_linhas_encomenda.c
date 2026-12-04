@@ -13,7 +13,7 @@ GestorLinhaEncomenda *gestor_linha_encomenda_create(void){
     GestorLinhaEncomenda *gl = malloc(sizeof(GestorLinhaEncomenda));
     if (gl == NULL)return NULL;
 
-    // g_free- cada etiqueta é uma cópia (g_strdup) feita no inserir, por isso a tabela é dona dela
+    // NULL - a etiqueta aponta para o id da encomenda, que não é da tabela: quem o liberta é a encomenda
     // g_ptr_array_unref: cada valor é uma gaveta - destruí-la destrói também as linhas lá dentro
     gl->linhas =  g_hash_table_new_full(g_str_hash, g_str_equal, NULL , (GDestroyNotify)g_ptr_array_unref);
     
@@ -54,7 +54,7 @@ bool gestor_linha_encomenda_inserir(GestorLinhaEncomenda *gl, LinhaEncomenda *le
     if (gaveta == NULL){
         //gaveta nova, que já sabe destruir cada linha quando ela for destruida
         gaveta = g_ptr_array_new_with_free_func((GDestroyNotify)linha_encomenda_destroy);
-        // a etiqueta é uma cópia do id-o id original pertence a linha, a cópia pertence à tabela
+         // a etiqueta é o próprio id da encomenda (a linha aponta para ele)
         g_hash_table_insert(gl->linhas,(gpointer)(id_encomenda), gaveta);
     }
 
