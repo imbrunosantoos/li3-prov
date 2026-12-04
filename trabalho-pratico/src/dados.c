@@ -119,7 +119,7 @@ const GestorEstatisticas *dados_get_estatisticas(const Dados *d)
 
 const IndiceCompras *dados_get_indicecompras(const Dados *d)
 {
-    return d->linhasencomendas;
+    return d->indicecompras;
 }
 
 /**
