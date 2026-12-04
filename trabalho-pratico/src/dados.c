@@ -1,4 +1,6 @@
 #include "dados.h"
+#include "carregamento.h"
+#include <stdio.h>
 #include <stdlib.h>
 
 struct dados
@@ -15,17 +17,18 @@ void dados_destruir(Dados *d)
 {
     if (d != NULL)
     {
-        gestor_produtos_destroy(d->produtos);
-        gestor_clientes_destroy(d->clientes);
-        gestor_vendedores_destroy(d->vendedores);
-        gestor_encomendas_destroy(d->encomendas);
-        gestor_linha_encomenda_destroy(d->linhasencomendas);
         gestor_estatisticas_destroy(d->estatisticas);
+        gestor_linha_encomenda_destroy(d->linhasencomendas);
+        gestor_encomendas_destroy(d->encomendas);
+        gestor_produtos_destroy(d->produtos);
+        gestor_vendedores_destroy(d->vendedores);
+        gestor_clientes_destroy(d->clientes);
+
         free(d);
     }
 }
 
-Dados *dados_criar(void)
+static Dados *dados_criar(void)
 {
     Dados *d = calloc(1, sizeof(Dados));
     if (d == NULL)
@@ -67,7 +70,8 @@ Dados *dados_criar(void)
     }
 
     d->estatisticas = gestor_estatisticas_create();
-    if(d->estatisticas == NULL){
+    if (d->estatisticas == NULL)
+    {
         dados_destruir(d);
         return NULL;
     }
@@ -80,16 +84,7 @@ const GestorProdutos *dados_get_produtos(const Dados *d)
     return d->produtos;
 }
 
-GestorProdutos *dados_get_produtos_mut(Dados *d)
-{
-    return d->produtos;
-}
-
 const GestorClientes *dados_get_clientes(const Dados *d)
-{
-    return d->clientes;
-}
-GestorClientes *dados_get_clientes_mut(Dados *d)
 {
     return d->clientes;
 }
@@ -98,16 +93,8 @@ const GestorVendedores *dados_get_vendedores(const Dados *d)
 {
     return d->vendedores;
 }
-GestorVendedores *dados_get_vendedores_mut(Dados *d)
-{
-    return d->vendedores;
-}
 
 const GestorEncomendas *dados_get_encomendas(const Dados *d)
-{
-    return d->encomendas;
-}
-GestorEncomendas *dados_get_encomendas_mut(Dados *d)
 {
     return d->encomendas;
 }
@@ -116,15 +103,94 @@ const GestorLinhaEncomenda *dados_get_linhasencomendas(const Dados *d)
 {
     return d->linhasencomendas;
 }
-GestorLinhaEncomenda *dados_get_linhasencomendas_mut(Dados *d)
+
+const GestorEstatisticas *dados_get_estatisticas(const Dados *d)
 {
-    return d->linhasencomendas;
-}
-
-const GestorEstatisticas *dados_get_estatisticas(const Dados *d){
     return d->estatisticas;
 }
 
-GestorEstatisticas *dados_get_estatisticas_mut(Dados *d){
-    return d->estatisticas;
+/**
+ * @brief Escreve em caminho o texto "pasta/nome" seguido de fim.
+ * @param pasta        Pasta onde está (ou vai ficar) o ficheiro.
+ * @param nome         Nome do ficheiro sem extensão (ex.: "clientes").
+ * @param caminho      Buffer onde o caminho é escrito.
+ * @param tam_caminho  Tamanho do buffer caminho, em bytes.
+ * @param fim          Terminação a acrescentar (ex.: ".csv").
+ */
+static void escreve_caminho(const char *pasta, const char *nome, char *caminho, size_t tam_caminho, const char *fim)
+{
+    snprintf(caminho, tam_caminho, "%s/%s%s", pasta, nome, fim);
+}
+
+/**
+ * @brief Escreve os caminhos de entrada e de erros de uma entidade.
+ *
+ * Entrada: "pasta/nome.csv". Erros: "resultados/nome_errors.csv".
+ *
+ * @param pasta    Pasta do dataset.
+ * @param nome     Nome da entidade (ex.: "vendedores").
+ * @param entrada  Buffer onde é escrito o caminho do ficheiro de entrada.
+ * @param saida    Buffer onde é escrito o caminho do ficheiro de erros.
+ * @param tam      Tamanho de cada um dos dois buffers, em bytes.
+ */
+static void escreve_caminhos(const char *pasta, const char *nome, char *entrada, char *saida, size_t tam)
+{
+    escreve_caminho(pasta, nome, entrada, tam, ".csv");
+    escreve_caminho("resultados", nome, saida, tam, "_errors.csv");
+}
+
+/**
+ * @brief    Usada quando uma carga falha: destrói os dados e devolve NULL
+ * @param d  Dados a serem apagados.
+ * @return   Devolve NULL.
+ */
+static Dados *carga_falha(Dados *d)
+{
+    dados_destruir(d);
+    return NULL;
+}
+
+Dados *dados_carregar(const char *pasta, bool escrever_erros)
+{
+    Dados *d = dados_criar();
+
+    if (d == NULL)
+    {
+        fprintf(stderr, "Erro: sem memoria para criar os dados\n");
+        return NULL;
+    }
+
+    char caminho_entrada[512];
+    char caminho_saida[512];
+
+    const char *erros = (escrever_erros) ? caminho_saida : NULL;
+
+    escreve_caminhos(pasta, "vendedores", caminho_entrada, caminho_saida, sizeof(caminho_entrada));
+
+    if (carregar_vendedores(caminho_entrada, erros, d->vendedores) < 0)
+        return carga_falha(d);
+
+    escreve_caminhos(pasta, "clientes", caminho_entrada, caminho_saida, sizeof(caminho_entrada));
+
+    if (carregar_clientes(caminho_entrada, erros, d->clientes) < 0)
+        return carga_falha(d);
+
+    escreve_caminhos(pasta, "produtos", caminho_entrada, caminho_saida, sizeof(caminho_entrada));
+
+    if (carregar_produtos(caminho_entrada, erros, d->produtos, d->vendedores) < 0)
+        return carga_falha(d);
+
+    escreve_caminhos(pasta, "encomendas", caminho_entrada, caminho_saida, sizeof(caminho_entrada));
+
+    if (carregar_encomendas(caminho_entrada, erros, d->encomendas, d->clientes) < 0)
+        return carga_falha(d);
+
+    escreve_caminhos(pasta, "linhas_encomenda", caminho_entrada, caminho_saida, sizeof(caminho_entrada));
+
+    if (carregar_linhas(caminho_entrada, erros, d->linhasencomendas, d->encomendas, d->produtos, d->estatisticas) < 0)
+        return carga_falha(d);
+
+    gestor_estatisticas_construir_ranking(d->estatisticas, d->produtos);
+
+    return d;
 }
