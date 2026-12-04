@@ -65,6 +65,7 @@ const GestorEstatisticas *dados_get_estatisticas(const Dados *d);
  * @param d Estrutura de dados.
  * @return  O índice de compras, já fechado (páginas ordenadas e sem repetidos). Pertence à estrutura de dados: não fazer free nem destroy (é libertado pelo dados_destruir).
  */
+
 const IndiceCompras *dados_get_indicecompras(const Dados *d);
 
  /**
