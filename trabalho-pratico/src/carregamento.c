@@ -79,6 +79,7 @@ typedef struct {
     GestorEncomendas *ge;
     GestorProdutos *gp;
     GestorEstatisticas *gs;
+    IndiceCompras *ic;
 } CtxLinhas;
  
  
@@ -176,6 +177,8 @@ static bool processar_linha (char **campos, int n, void *ctx) {
         return false;
     // só as linhas aceites contam, e o estado da encomenda diz se entram nas estatísticas
     gestor_estatisticas_registrar_linha(c->gs, l, encomenda_get_estado_encomenda(enc));
+
+    indice_compras_registrar(c->ic, encomenda_get_id_cliente(enc), produto_get_id(prod), encomenda_get_estado_encomenda(enc));
     return true;
 }
  
@@ -209,11 +212,12 @@ int carregar_encomendas (const char *entrada, const char *erros, GestorEncomenda
 }
  
  
-int carregar_linhas (const char *entrada, const char *erros, GestorLinhaEncomenda *gl, GestorEncomendas *ge, GestorProdutos *gp, GestorEstatisticas *gs) {
+int carregar_linhas (const char *entrada, const char *erros, GestorLinhaEncomenda *gl, GestorEncomendas *ge, GestorProdutos *gp, GestorEstatisticas *gs, IndiceCompras *ic) {
     CtxLinhas c;
     c.gl = gl;
     c.ge = ge;
     c.gp = gp;
     c.gs = gs;
+    c.ic = ic;
     return carregar_ficheiro(entrada, erros, processar_linha, &c);
 }
