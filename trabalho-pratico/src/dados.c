@@ -203,7 +203,7 @@ Dados *dados_carregar(const char *pasta, bool escrever_erros)
     if (carregar_linhas(caminho_entrada, erros, d->linhasencomendas, d->encomendas, d->produtos, d->estatisticas, d->indicecompras) < 0)
         return carga_falha(d);
 
-    
+    // fecha o índice logo depois das linhas: ordena as páginas e tira os repetidos,só a partir daqui o comprou responde certo
     indice_compras_fechar(d->indicecompras);
     
     gestor_estatisticas_construir_ranking(d->estatisticas, d->produtos);

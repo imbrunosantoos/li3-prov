@@ -61,6 +61,7 @@ int carregar_encomendas(const char *entrada, const char *erros, GestorEncomendas
  * @param ge      Gestor de encomendas, só para consulta
  * @param gp      Gestor de produtos, só para consulta
  * @param gs      Gestor de estatísticas, atualizado a cada linha válida
+ * @param ic   Índice de compras, onde cada linha válida regista quem comprou o quê 
  * @return 0 se correu bem, -1 se não conseguiu abrir algum ficheiro
  */
 

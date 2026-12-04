@@ -44,7 +44,6 @@ bool indice_compras_registrar(IndiceCompras *ic, const char *id_cliente, const c
  *
  * Ordena a página de cada cliente por id de produto e a página de cada produto por id
  * de cliente, tirando os repetidos (um produto comprado em várias encomendas conta uma vez)
- * Também ajusta cada página ao tamanho exato, para não guardar espaço a mais
  * 
  * @param ic Índice a fechar
  */

@@ -149,7 +149,7 @@ static bool processar_encomenda (char **campos, int n, void *ctx) {
 }
  
  
-// as linhas dependem de três gestores: encomendas e produtos (consulta) e estatísticas (atualiza)
+// as linhas dependem de três gestores e do índice: encomendas e produtos (consulta), estatísticas e índice de compras (atualizam)
 static bool processar_linha (char **campos, int n, void *ctx) {
     CtxLinhas *c = (CtxLinhas *) ctx;
     if (!validar_linha_linhas_encomenda((const char **)campos, n))
@@ -178,6 +178,7 @@ static bool processar_linha (char **campos, int n, void *ctx) {
     // só as linhas aceites contam, e o estado da encomenda diz se entram nas estatísticas
     gestor_estatisticas_registrar_linha(c->gs, l, encomenda_get_estado_encomenda(enc));
 
+    // regista a compra no índice: quem comprou é o dono da encomenda, e o estado serve para o índice ignorar as canceladas
     indice_compras_registrar(c->ic, encomenda_get_id_cliente(enc), produto_get_id(prod), encomenda_get_estado_encomenda(enc));
     return true;
 }
