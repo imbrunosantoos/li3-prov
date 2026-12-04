@@ -68,7 +68,7 @@ const GestorEstatisticas *dados_get_estatisticas(const Dados *d);
 
 const IndiceCompras *dados_get_indicecompras(const Dados *d);
 
- /**
+/**
  * @brief                   Função que cria e carrega os Dados.
  * @param pasta             Pasta onde estão os dados.
  * @param escrever_erros    True para escrever os resultados/<entidade>_errors.csv, false para não escrever nenhum ficheiro.
