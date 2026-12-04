@@ -18,6 +18,7 @@ void dados_destruir(Dados *d)
 {
     if (d != NULL)
     {
+        // o índice sai primeiro: as páginas apontam para ids que vivem nas encomendas e nos produtos
         indice_compras_destroy(d->indicecompras);
         gestor_estatisticas_destroy(d->estatisticas);
         gestor_linha_encomenda_destroy(d->linhasencomendas);
