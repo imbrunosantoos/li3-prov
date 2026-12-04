@@ -60,8 +60,12 @@ const GestorLinhaEncomenda *dados_get_linhasencomendas(const Dados *d);
 
 const GestorEstatisticas *dados_get_estatisticas(const Dados *d);
 
-
- const IndiceCompras *dados_get_indicecompras(const Dados *d);
+/**
+ * @brief   Dá acesso ao índice de compras, só para leitura. É o getter que as queries devem usar (por exemplo, a Q6).
+ * @param d Estrutura de dados.
+ * @return  O índice de compras, já fechado (páginas ordenadas e sem repetidos). Pertence à estrutura de dados: não fazer free nem destroy (é libertado pelo dados_destruir).
+ */
+const IndiceCompras *dados_get_indicecompras(const Dados *d);
 
  /**
  * @brief                   Função que cria e carrega os Dados.
