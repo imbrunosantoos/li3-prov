@@ -4,6 +4,17 @@
 #include <stdlib.h>
 #include <stdbool.h>
 
+bool validar_linha_avaliacao (const char **campos, int n_campos) {
+    if (n_campos < 6) return false;
+    if (!validar_id (campos[0], 'A')) return false;
+    if (!validar_id (campos[1], 'C')) return false;
+    if (!validar_id (campos[2], 'P')) return false;
+    if (!validar_classificacao (campos[3], NULL)) return false;
+    if (!validar_data (campos[4])) return false;
+    // o texto valida-se mas não se guarda (nenhuma query o usa)
+    return true;
+}
+
 bool validar_id (const char *id, char prefixo) {
     // tem de ter o prefixo e pelo menos um dígito a seguir (strlen >= 2)
     if (!id || id[0] != prefixo || strlen(id) < 2 ) return false;
