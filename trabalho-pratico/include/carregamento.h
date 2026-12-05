@@ -7,6 +7,8 @@
 #include "gestor_encomendas.h"
 #include "gestor_linhas_encomenda.h"
 #include "gestor_estatisticas.h"
+#include "indice_compras.h"
+
 
 /**
  * @brief Carrega os clientes de um CSV, as linhas inválidas vão para o ficheiro de erros
@@ -59,10 +61,11 @@ int carregar_encomendas(const char *entrada, const char *erros, GestorEncomendas
  * @param ge      Gestor de encomendas, só para consulta
  * @param gp      Gestor de produtos, só para consulta
  * @param gs      Gestor de estatísticas, atualizado a cada linha válida
+ * @param ic   Índice de compras, onde cada linha válida regista quem comprou o quê 
  * @return 0 se correu bem, -1 se não conseguiu abrir algum ficheiro
  */
 
 
-int carregar_linhas(const char *entrada, const char *erros, GestorLinhaEncomenda *gl, GestorEncomendas *ge, GestorProdutos *gp, GestorEstatisticas *gs);
+int carregar_linhas(const char *entrada, const char *erros, GestorLinhaEncomenda *gl, GestorEncomendas *ge, GestorProdutos *gp, GestorEstatisticas *gs, IndiceCompras *ic);
 
 #endif

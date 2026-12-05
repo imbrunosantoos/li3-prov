@@ -11,12 +11,15 @@ struct dados
     GestorEncomendas *encomendas;
     GestorLinhaEncomenda *linhasencomendas;
     GestorEstatisticas *estatisticas;
+    IndiceCompras *indicecompras;
 };
 
 void dados_destruir(Dados *d)
 {
     if (d != NULL)
     {
+        // o índice sai primeiro: as páginas apontam para ids que vivem nas encomendas e nos produtos
+        indice_compras_destroy(d->indicecompras);
         gestor_estatisticas_destroy(d->estatisticas);
         gestor_linha_encomenda_destroy(d->linhasencomendas);
         gestor_encomendas_destroy(d->encomendas);
@@ -76,6 +79,12 @@ static Dados *dados_criar(void)
         return NULL;
     }
 
+    d->indicecompras = indice_compras_create();
+    if (d->indicecompras == NULL)
+    {
+        dados_destruir(d);
+        return NULL;
+    }
     return d;
 }
 
@@ -107,6 +116,11 @@ const GestorLinhaEncomenda *dados_get_linhasencomendas(const Dados *d)
 const GestorEstatisticas *dados_get_estatisticas(const Dados *d)
 {
     return d->estatisticas;
+}
+
+const IndiceCompras *dados_get_indicecompras(const Dados *d)
+{
+    return d->indicecompras;
 }
 
 /**
@@ -187,9 +201,12 @@ Dados *dados_carregar(const char *pasta, bool escrever_erros)
 
     escreve_caminhos(pasta, "linhas_encomenda", caminho_entrada, caminho_saida, sizeof(caminho_entrada));
 
-    if (carregar_linhas(caminho_entrada, erros, d->linhasencomendas, d->encomendas, d->produtos, d->estatisticas) < 0)
+    if (carregar_linhas(caminho_entrada, erros, d->linhasencomendas, d->encomendas, d->produtos, d->estatisticas, d->indicecompras) < 0)
         return carga_falha(d);
 
+    // fecha o índice logo depois das linhas: ordena as páginas e tira os repetidos,só a partir daqui o comprou responde certo
+    indice_compras_fechar(d->indicecompras);
+    
     gestor_estatisticas_construir_ranking(d->estatisticas, d->produtos);
 
     return d;
