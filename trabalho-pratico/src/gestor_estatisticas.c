@@ -44,10 +44,11 @@ GestorEstatisticas *gestor_estatisticas_create(void){
     GestorEstatisticas *ge = calloc(1,sizeof(GestorEstatisticas));
     if (ge == NULL)return NULL;
 
-    // g_free - a chave é uma cópia do id (stdup), por isso a tabela é dona dela
+    // NULL - a chave aponta para o id do produto, que não é da tabela: quem o liberta é o produto    
     // free - cada estatística é criada com calloc no registrar_linha
-    ge->por_produto = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, free);
+    ge->por_produto = g_hash_table_new_full(g_str_hash, g_str_equal, NULL, free);
     ge->por_cliente = g_hash_table_new_full(g_str_hash, g_str_equal, NULL, free);
+
     return ge;
 }
 
@@ -79,7 +80,7 @@ bool gestor_estatisticas_registrar_linha(GestorEstatisticas *ge, const LinhaEnco
         ep = calloc(1, sizeof(EstatisticaProduto));
         if (ep == NULL)return false;
 
-        g_hash_table_insert(ge->por_produto, g_strdup(id), ep);
+        g_hash_table_insert(ge->por_produto, (gpointer)(id), ep);
     }
     // o ep aponta para a estatística que está na tabela, por isso não é preciso voltar a inserir
     ep->receita_cents += linha_encomenda_subtotal_cents(le);
@@ -169,7 +170,7 @@ bool gestor_estatisticas_registrar_avaliacao(GestorEstatisticas *ge, const char 
         // primeira vez que aparece: cria os contadores todos a zero
         ep = calloc(1, sizeof(EstatisticaProduto));
         if (ep == NULL) return false;
-        g_hash_table_insert(ge->por_produto, g_strdup(id_produto), ep);
+        g_hash_table_insert(ge->por_produto, (gpointer)id_produto, ep);
     }
 
     if (classificacao == 1) ep->n1++;

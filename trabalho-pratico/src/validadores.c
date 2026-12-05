@@ -12,7 +12,6 @@ bool validar_linha_avaliacao (const char **campos, int n_campos) {
     if (!validar_classificacao (campos[3], NULL)) return false;
     if (!validar_data (campos[4])) return false;
     // o texto valida-se mas não se guarda (nenhuma query o usa)
-    if (!validar_texto (campos[5])) return false;
     return true;
 }
 

@@ -13,6 +13,7 @@
 #include "gestor_encomendas.h"
 #include "gestor_linhas_encomenda.h"
 #include <stdlib.h>
+#include "indice_compras.h"
 
 // número máximo de campos numa linha do CSV 
 #define MAX_CAMPOS 10
@@ -79,6 +80,7 @@ typedef struct {
     GestorEncomendas *ge;
     GestorProdutos *gp;
     GestorEstatisticas *gs;
+    IndiceCompras *ic;
 } CtxLinhas;
  
  
@@ -148,7 +150,7 @@ static bool processar_encomenda (char **campos, int n, void *ctx) {
 }
  
  
-// as linhas dependem de três gestores: encomendas e produtos (consulta) e estatísticas (atualiza)
+// as linhas dependem de três gestores e do índice: encomendas e produtos (consulta), estatísticas e índice de compras (atualizam)
 static bool processar_linha (char **campos, int n, void *ctx) {
     CtxLinhas *c = (CtxLinhas *) ctx;
     if (!validar_linha_linhas_encomenda((const char **)campos, n))
@@ -176,6 +178,9 @@ static bool processar_linha (char **campos, int n, void *ctx) {
         return false;
     // só as linhas aceites contam, e o estado da encomenda diz se entram nas estatísticas
     gestor_estatisticas_registrar_linha(c->gs, l, encomenda_get_estado_encomenda(enc));
+
+    // regista a compra no índice: quem comprou é o dono da encomenda, e o estado serve para o índice ignorar as canceladas
+    indice_compras_registrar(c->ic, encomenda_get_id_cliente(enc), produto_get_id(prod), encomenda_get_estado_encomenda(enc));
     return true;
 }
  
@@ -209,12 +214,13 @@ int carregar_encomendas (const char *entrada, const char *erros, GestorEncomenda
 }
  
  
-int carregar_linhas (const char *entrada, const char *erros, GestorLinhaEncomenda *gl, GestorEncomendas *ge, GestorProdutos *gp, GestorEstatisticas *gs) {
+int carregar_linhas (const char *entrada, const char *erros, GestorLinhaEncomenda *gl, GestorEncomendas *ge, GestorProdutos *gp, GestorEstatisticas *gs, IndiceCompras *ic) {
     CtxLinhas c;
     c.gl = gl;
     c.ge = ge;
     c.gp = gp;
     c.gs = gs;
+    c.ic = ic;
     return carregar_ficheiro(entrada, erros, processar_linha, &c);
 }
 
@@ -223,6 +229,7 @@ typedef struct {
     GestorClientes *gc;
     GestorProdutos *gp;
     GestorEstatisticas *gs;
+    const IndiceCompras *ic;
 } CtxAvaliacoes;
 
 
@@ -240,7 +247,9 @@ static bool processar_avaliacao (char **campos, int n, void *ctx) {
     const Produto *prod = gestor_produtos_procurar(c->gp, campos[2]);
     if (prod == NULL)
         return false;
-    // o cliente tem de ter comprado o produto - entra quando o índice do Bruno estiver pronto
+    // o cliente tem de ter comprado o produto (numa encomenda não cancelada)
+    if (!indice_compras_comprou(c->ic, get_cliente_id(cli), produto_get_id(prod)))
+        return false;
 
     int classificacao;
     validar_classificacao(campos[3], &classificacao);
@@ -249,10 +258,11 @@ static bool processar_avaliacao (char **campos, int n, void *ctx) {
     return gestor_estatisticas_registrar_avaliacao(c->gs, get_cliente_id(cli), produto_get_id(prod), classificacao);
 }
 
-int carregar_avaliacoes (const char *entrada, const char *erros, GestorClientes *gc, GestorProdutos *gp, GestorEstatisticas *gs) {
+int carregar_avaliacoes (const char *entrada, const char *erros, GestorClientes *gc, GestorProdutos *gp, GestorEstatisticas *gs, const IndiceCompras *ic) {
     CtxAvaliacoes c;
     c.gc = gc;
     c.gp = gp;
     c.gs = gs;
+    c.ic = ic;
     return carregar_ficheiro(entrada, erros, processar_avaliacao, &c);
 }
