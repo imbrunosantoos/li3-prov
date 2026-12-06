@@ -207,6 +207,12 @@ Dados *dados_carregar(const char *pasta, bool escrever_erros)
     // fecha o índice logo depois das linhas: ordena as páginas e tira os repetidos,só a partir daqui o comprou responde certo
     indice_compras_fechar(d->indicecompras);
     
+     // as avaliações vêm depois do índice fechado, porque cada uma pergunta se o cliente comprou o produto
+    escreve_caminhos(pasta, "avaliacoes", caminho_entrada, caminho_saida, sizeof(caminho_entrada));
+
+    if (carregar_avaliacoes(caminho_entrada, erros, d->clientes, d->produtos, d->estatisticas, d->indicecompras) < 0)
+        return carga_falha(d);
+
     gestor_estatisticas_construir_ranking(d->estatisticas, d->produtos);
 
     return d;

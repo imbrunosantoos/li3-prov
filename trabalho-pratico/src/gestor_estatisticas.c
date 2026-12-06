@@ -8,7 +8,22 @@
 typedef struct estatisticaProduto{
     int unidades;
     int64_t receita_cents;
+    // avaliações do produto
+    int n1;     // quantas avaliações de 1 estrela
+    int n2;
+    int n3;
+    int n4;
+    int n5;
+    int soma;   // soma das classificações, para a média
 }EstatisticaProduto;
+
+// estatísticas de um cliente - privada,
+typedef struct estatisticaCliente{
+    int n;      // quantas avaliações o cliente fez
+    int soma;   // soma das classificações que deu
+}EstatisticaCliente;
+
+
 
 //uma posição do ranking-o produto e as unidades já calculadas
 //assim a ordenação compara números em vez de ir procurar à tabela
@@ -19,6 +34,7 @@ typedef struct itemRanking{
 
 struct gestorEstatisticas{
     GHashTable *por_produto;
+    GHashTable *por_cliente;
     ItemRanking *ranking;   // array ordenado- posição 0 = mais vendido
     int n_ranking;          // quantas posições tem
 };
@@ -31,6 +47,7 @@ GestorEstatisticas *gestor_estatisticas_create(void){
     // NULL - a chave aponta para o id do produto, que não é da tabela: quem o liberta é o produto    
     // free - cada estatística é criada com calloc no registrar_linha
     ge->por_produto = g_hash_table_new_full(g_str_hash, g_str_equal, NULL, free);
+    ge->por_cliente = g_hash_table_new_full(g_str_hash, g_str_equal, NULL, free);
 
     return ge;
 }
@@ -39,7 +56,7 @@ void gestor_estatisticas_destroy(GestorEstatisticas *ge){
     if(ge== NULL)return;
      // a tabela liberta cada chave e cada estatística com as funções dadas no create
     g_hash_table_destroy(ge->por_produto);
-
+     g_hash_table_destroy(ge->por_cliente);
     // só o array, os produtos pertencem ao gestor de produtos
     free(ge->ranking);
     free(ge);   
@@ -141,4 +158,76 @@ int gestor_estatisticas_ranking_num(const GestorEstatisticas *ge){
 const Produto *gestor_estatisticas_ranking_get(const GestorEstatisticas *ge, int i){
     if (ge == NULL || i < 0 || i >= ge->n_ranking) return NULL;
     return ge->ranking[i].p;
+}
+
+// soma uma avaliação válida aos contadores do produto e do cliente
+bool gestor_estatisticas_registrar_avaliacao(GestorEstatisticas *ge, const char *id_cliente, const char *id_produto, int classificacao){
+    if (ge == NULL || id_cliente == NULL || id_produto == NULL) return false;
+
+    // ---- produto ----
+    EstatisticaProduto *ep = g_hash_table_lookup(ge->por_produto, id_produto);
+    if (ep == NULL){
+        // primeira vez que aparece: cria os contadores todos a zero
+        ep = calloc(1, sizeof(EstatisticaProduto));
+        if (ep == NULL) return false;
+        g_hash_table_insert(ge->por_produto, (gpointer)id_produto, ep);
+    }
+
+    if (classificacao == 1) ep->n1++;
+    else if (classificacao == 2) ep->n2++;
+    else if (classificacao == 3) ep->n3++;
+    else if (classificacao == 4) ep->n4++;
+    else if (classificacao == 5) ep->n5++;
+    else return false;   // nunca devia acontecer, a classificação já foi validada
+
+    ep->soma += classificacao;
+
+    // ---- cliente ----
+    EstatisticaCliente *ec = g_hash_table_lookup(ge->por_cliente, id_cliente);
+    if (ec == NULL){
+        ec = calloc(1, sizeof(EstatisticaCliente));
+        if (ec == NULL) return false;
+        g_hash_table_insert(ge->por_cliente, (gpointer)id_cliente, ec);
+    }
+
+    ec->n++;
+    ec->soma += classificacao;
+
+    return true;
+}
+
+// getters para a Q4 e a Q5 lerem os contadores
+int gestor_estatisticas_get_n_aval_produto(const GestorEstatisticas *ge, const char *id, int estrelas){
+    if (ge == NULL || id == NULL) return 0;
+    EstatisticaProduto *ep = g_hash_table_lookup(ge->por_produto, id);
+    // produto sem vendas nem avaliações não tem entrada na tabela
+    if (ep == NULL) return 0;
+    if (estrelas == 1) return ep->n1;
+    if (estrelas == 2) return ep->n2;
+    if (estrelas == 3) return ep->n3;
+    if (estrelas == 4) return ep->n4;
+    if (estrelas == 5) return ep->n5;
+    return 0;
+}
+
+int gestor_estatisticas_get_soma_aval_produto(const GestorEstatisticas *ge, const char *id){
+    if (ge == NULL || id == NULL) return 0;
+    EstatisticaProduto *ep = g_hash_table_lookup(ge->por_produto, id);
+    if (ep == NULL) return 0;
+    return ep->soma;
+}
+
+int gestor_estatisticas_get_n_aval_cliente(const GestorEstatisticas *ge, const char *id){
+    if (ge == NULL || id == NULL) return 0;
+    EstatisticaCliente *ec = g_hash_table_lookup(ge->por_cliente, id);
+    // cliente sem avaliações não tem entrada na tabela
+    if (ec == NULL) return 0;
+    return ec->n;
+}
+
+int gestor_estatisticas_get_soma_aval_cliente(const GestorEstatisticas *ge, const char *id){
+    if (ge == NULL || id == NULL) return 0;
+    EstatisticaCliente *ec = g_hash_table_lookup(ge->por_cliente, id);
+    if (ec == NULL) return 0;
+    return ec->soma;
 }

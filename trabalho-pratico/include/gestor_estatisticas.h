@@ -99,4 +99,49 @@ int gestor_estatisticas_ranking_num(const GestorEstatisticas *ge);
  */
 const Produto *gestor_estatisticas_ranking_get(const GestorEstatisticas *ge, int i);
 
+
+/**
+ * @brief Soma uma avaliação válida aos contadores do produto e do cliente
+ * @param ge            Gestor onde somar
+ * @param id_cliente    Id do cliente (o que está guardado no próprio Cliente, usado como chave sem cópia)
+ * @param id_produto    Id do produto
+ * @param classificacao Classificação de 1 a 5
+ * @return true se a avaliação foi registada, false se algum argumento for inválido
+ */
+bool gestor_estatisticas_registrar_avaliacao(GestorEstatisticas *ge, const char *id_cliente, const char *id_produto, int classificacao);
+
+/**
+ * @brief Devolve quantas avaliações com um dado número de estrelas um produto recebeu
+ * @param ge       Gestor a consultar
+ * @param id       Id do produto
+ * @param estrelas Número de estrelas, de 1 a 5
+ * @return Número de avaliações, ou 0 se não houver
+ */
+int gestor_estatisticas_get_n_aval_produto(const GestorEstatisticas *ge, const char *id, int estrelas);
+
+/**
+ * @brief Devolve a soma das classificações que um produto recebeu (para a média)
+ * @param ge Gestor a consultar
+ * @param id Id do produto
+ * @return Soma das classificações, ou 0 se não houver avaliações
+ */
+int gestor_estatisticas_get_soma_aval_produto(const GestorEstatisticas *ge, const char *id);
+
+/**
+ * @brief Devolve quantas avaliações um cliente fez
+ * @param ge Gestor a consultar
+ * @param id Id do cliente
+ * @return Número de avaliações, ou 0 se não houver
+ */
+int gestor_estatisticas_get_n_aval_cliente(const GestorEstatisticas *ge, const char *id);
+
+/**
+ * @brief Devolve a soma das classificações que um cliente deu (para a média)
+ * @param ge Gestor a consultar
+ * @param id Id do cliente
+ * @return Soma das classificações, ou 0 se não houver avaliações
+ */
+int gestor_estatisticas_get_soma_aval_cliente(const GestorEstatisticas *ge, const char *id);
+
+
 #endif

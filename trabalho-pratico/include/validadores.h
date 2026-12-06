@@ -6,6 +6,7 @@
 #include "encomenda.h"
 
 
+
 /**
  * @brief Valida um identificador, que tem de ser o prefixo seguido de um ou mais dígitos
  * @param id      Identificador a validar (ex.: P000007)
@@ -117,6 +118,16 @@ bool validar_linha_encomenda(const char **campos, int n_campos);
  * @return true se todos os campos forem válidos, false caso contrário
  */
 bool validar_linha_linhas_encomenda (const char **campos, int n_campos);
+
+/**
+ * @brief          Verifica o formato de uma linha do avaliacoes.csv
+ *                 (não verifica se o cliente e o produto existem)
+ * @param campos   Campos da linha
+ * @param n_campos Número de campos
+ * @return         true se todos os campos tiverem o formato certo
+ */
+bool validar_linha_avaliacao (const char **campos, int n_campos); 
+
 
 #endif
 

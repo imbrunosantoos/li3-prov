@@ -68,4 +68,16 @@ int carregar_encomendas(const char *entrada, const char *erros, GestorEncomendas
 
 int carregar_linhas(const char *entrada, const char *erros, GestorLinhaEncomenda *gl, GestorEncomendas *ge, GestorProdutos *gp, GestorEstatisticas *gs, IndiceCompras *ic);
 
+
+/**
+ * @brief         Carrega as avaliações do CSV e soma-as aos contadores do produto e do cliente
+ * @param entrada Caminho do avaliacoes.csv
+ * @param erros   Caminho do ficheiro onde vão as linhas inválidas
+ * @param gc      Gestor de clientes, já carregado
+ * @param gp      Gestor de produtos, já carregado
+ * @param gs      Gestor de estatísticas, onde se somam os contadores
+ * @return        0 se correu bem, -1 se não conseguir abrir um dos ficheiros
+ */
+int carregar_avaliacoes(const char *entrada, const char *erros, GestorClientes *gc, GestorProdutos *gp, GestorEstatisticas *gs, const IndiceCompras *ic);
+
 #endif

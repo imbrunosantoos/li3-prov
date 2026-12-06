@@ -13,6 +13,7 @@
 #include "gestor_encomendas.h"
 #include "gestor_linhas_encomenda.h"
 #include <stdlib.h>
+#include "indice_compras.h"
 
 // número máximo de campos numa linha do CSV 
 #define MAX_CAMPOS 10
@@ -221,4 +222,47 @@ int carregar_linhas (const char *entrada, const char *erros, GestorLinhaEncomend
     c.gs = gs;
     c.ic = ic;
     return carregar_ficheiro(entrada, erros, processar_linha, &c);
+}
+
+
+typedef struct {
+    GestorClientes *gc;
+    GestorProdutos *gp;
+    GestorEstatisticas *gs;
+    const IndiceCompras *ic;
+} CtxAvaliacoes;
+
+
+// as avaliações não se guardam: só se validam e se somam aos contadores
+static bool processar_avaliacao (char **campos, int n, void *ctx) {
+    CtxAvaliacoes *c = (CtxAvaliacoes *) ctx;
+    // o formato dos campos
+    if (!validar_linha_avaliacao((const char **)campos, n))
+        return false;
+    //  o cliente tem de existir
+    const Cliente *cli = gestor_clientes_procurar(c->gc, campos[1]);
+    if (cli == NULL)
+        return false;
+    // o produto tem de existir
+    const Produto *prod = gestor_produtos_procurar(c->gp, campos[2]);
+    if (prod == NULL)
+        return false;
+    // o cliente tem de ter comprado o produto (numa encomenda não cancelada)
+    if (!indice_compras_comprou(c->ic, get_cliente_id(cli), produto_get_id(prod)))
+        return false;
+
+    int classificacao;
+    validar_classificacao(campos[3], &classificacao);
+    // usam-se os ids guardados no cliente e no produto, e não os campos,
+    // porque a linha_copia é libertada logo a seguir
+    return gestor_estatisticas_registrar_avaliacao(c->gs, get_cliente_id(cli), produto_get_id(prod), classificacao);
+}
+
+int carregar_avaliacoes (const char *entrada, const char *erros, GestorClientes *gc, GestorProdutos *gp, GestorEstatisticas *gs, const IndiceCompras *ic) {
+    CtxAvaliacoes c;
+    c.gc = gc;
+    c.gp = gp;
+    c.gs = gs;
+    c.ic = ic;
+    return carregar_ficheiro(entrada, erros, processar_avaliacao, &c);
 }
