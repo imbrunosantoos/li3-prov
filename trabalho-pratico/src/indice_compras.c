@@ -6,7 +6,7 @@
 
 // os dois "cadernos" do índice:
 // por_cliente: id do cliente -> página com os ids dos produtos que ele comprou
-// por_produto: id do produto -> página com os ids dos clientes que o compraram 
+// por_produto: id do produto -> página com os ids dos clientes que o compraram
 struct indiceCompras{
     GHashTable *por_cliente;
     GHashTable *por_produto;
@@ -48,7 +48,7 @@ bool indice_compras_registrar(IndiceCompras *ic, const char *id_cliente, const c
         pagina_produto = g_ptr_array_new();
         g_hash_table_insert (ic->por_produto, (gpointer)id_produto, pagina_produto);
     }
-        g_ptr_array_add(pagina_produto, (gpointer)id_cliente);
+    g_ptr_array_add(pagina_produto, (gpointer)id_cliente);
             
     GPtrArray *pagina_cliente = g_hash_table_lookup(ic->por_cliente, id_cliente);
 
@@ -57,7 +57,7 @@ bool indice_compras_registrar(IndiceCompras *ic, const char *id_cliente, const c
         pagina_cliente = g_ptr_array_new();
         g_hash_table_insert (ic->por_cliente, (gpointer)id_cliente, pagina_cliente);
     }
-        g_ptr_array_add(pagina_cliente, (gpointer)id_produto);
+    g_ptr_array_add(pagina_cliente, (gpointer)id_produto);
 
     // os repetidos (o mesmo par em várias encomendas) ficam por agora, o fechar tira-os
     return true;

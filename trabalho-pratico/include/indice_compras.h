@@ -6,6 +6,7 @@
 
 typedef struct indiceCompras IndiceCompras;
 
+typedef void (*VisitarId)(const char *id, void *extra);
 /**
  * @brief Cria um índice de compras vazio
  *
@@ -62,5 +63,9 @@ void indice_compras_fechar(IndiceCompras *ic);
  *         compras nenhumas, ou se algum argumento for NULL
  */
 bool indice_compras_comprou(const IndiceCompras *ic, const char *id_cliente, const char *id_produto);
+
+void indice_compras_para_cada_comprador(const IndiceCompras *ic, const char *id_produto, VisitarId funcao, void *extra);
+
+void indice_compras_para_cada_produto_comprado(const IndiceCompras *ic, const char *id_cliente, VisitarId funcao, void *extra);
 
 #endif
