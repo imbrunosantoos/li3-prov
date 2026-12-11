@@ -130,6 +130,7 @@ bool indice_compras_comprou(const IndiceCompras *ic, const char *id_cliente, con
     return false;
 }
 
+// faz o trabalho das duas funções públicas-lê a página da chave no caderno e chama a funcao para cada id, sempre com o mesmo extra
 static void percorrer_pagina(GHashTable *caderno, const char *id, VisitarId funcao, void *extra){
     if (caderno == NULL || id == NULL || funcao == NULL) return;
 
@@ -137,12 +138,14 @@ static void percorrer_pagina(GHashTable *caderno, const char *id, VisitarId func
 
     if (pagina == NULL) return;
 
+    // a página nunca sai do índice- quem chamou só recebe os ids, um de cada vez
     for(guint i = 0; i < pagina->len; i++) {
         funcao(g_ptr_array_index(pagina, i), extra);
     }
 }
 
 void indice_compras_para_cada_comprador(const IndiceCompras *ic, const char *id_produto, VisitarId funcao, void *extra){
+    // o ic tem de ser verificado aqui, porque a percorrer_pagina já só recebe o caderno
     if (ic == NULL) return;
 
     percorrer_pagina(ic->por_produto, id_produto, funcao, extra);
