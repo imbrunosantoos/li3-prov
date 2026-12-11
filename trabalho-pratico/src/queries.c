@@ -266,3 +266,14 @@ static void q6_percorrer_comprador(const char *id_cliente, void *extra){
 
     indice_compras_para_cada_produto_comprado(c->ic, id_cliente, q6_somar_produto, c);
 }
+
+static gint comparar_fichas(gconstpointer a, gconstpointer b){
+    const Contagem *x = a;
+    const Contagem *y = b;
+    
+    if (x->n_compradores != y->n_compradores){
+        return y->n_compradores - x->n_compradores;
+    }
+    
+    return strcmp(x->id_produto, y->id_produto); 
+}
