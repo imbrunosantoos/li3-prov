@@ -30,4 +30,6 @@ void query2(const Dados *d, Output *o, char *const *args, int n_args);
  */
 void query3(const Dados *d, Output *o, char *const *args, int n_args);
 
+void query6(const Dados *d, Output *o, char *const *args, int n_args);
+
 #endif

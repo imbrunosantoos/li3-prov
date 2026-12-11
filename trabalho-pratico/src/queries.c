@@ -277,3 +277,52 @@ static gint comparar_fichas(gconstpointer a, gconstpointer b){
     
     return strcmp(x->id_produto, y->id_produto); 
 }
+
+void query6(const Dados *d, Output *o, char *const *args, int n_args){
+    if (n_args < 2){
+        output_fim_linha(o);
+        return;
+    }
+
+    const GestorProdutos *gp = dados_get_produtos(d);
+
+    const Produto *x = gestor_produtos_procurar(gp, args[0]);
+    int n = atoi(args[1]);
+
+    if(x == NULL || n <= 0){
+        output_fim_linha(o);
+        return;
+    }
+
+    CtxQ6 c;
+
+    c.ic = dados_get_indicecompras(d);
+
+    c.id_x = produto_get_id(x);
+    
+    c.fichas = g_hash_table_new(g_direct_hash, g_direct_equal); // funcoes que fazem a tabela comparar enderecos
+
+    c.lista = g_ptr_array_new_with_free_func(free); // a lista é dona das fichas(qnd libertar faz free a cada uma)
+
+    indice_compras_para_cada_comprador(c.ic, c.id_x, q6_percorrer_comprador, &c);
+
+    if (c.lista->len == 0){
+        output_fim_linha(o);
+    }
+
+    g_ptr_array_sort_values(c.lista, comparar_fichas);
+
+    for(guint i = 0; i < c.lista->len && i < (guint)n; i++){
+        const Contagem *ficha = g_ptr_array_index(c.lista, i);
+        output_campo(o, ficha->id_produto);
+
+        output_campo(o, produto_get_nome(gestor_produtos_procurar(gp, ficha->id_produto)));
+
+        escrever_inteiro(o, ficha->n_compradores);
+
+        output_fim_linha(o);
+    }
+
+    g_hash_table_destroy(c.fichas);
+    g_ptr_array_free(c.lista, TRUE);
+}
