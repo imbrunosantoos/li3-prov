@@ -260,3 +260,9 @@ static void q6_somar_produto(const char *id_produto, void *extra){
     }
 
 }
+
+static void q6_percorrer_comprador(const char *id_cliente, void *extra){
+    CtxQ6 *c = extra;
+
+    indice_compras_para_cada_produto_comprado(c->ic, id_cliente, q6_somar_produto, c);
+}
