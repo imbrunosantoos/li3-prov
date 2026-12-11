@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
+#include <glib.h> 
 
 #include "queries.h"
 #include "utils.h"
@@ -217,4 +218,45 @@ void query3(const Dados *d, Output *o, char *const *args, int n_args)
     }
 
     free(linhas);
+}
+
+// ---------- Q6
+
+// o número de compradores em comum de um produto com o X
+typedef struct {
+    const char *id_produto;
+    int n_compradores;
+} Contagem;
+
+// o que a Q6 vai anotando enquanto percorre o índice (é o extra das duas funções)
+typedef struct {
+    const IndiceCompras *ic;
+    const char *id_x;
+    GHashTable *fichas; 
+    GPtrArray *lista; // array que vai crescendo sozinho(não precisa saber o tamanho à partida)
+} CtxQ6;
+
+static void q6_somar_produto(const char *id_produto, void *extra){
+    CtxQ6 *c = extra;
+
+    if (id_produto == c->id_x) return;
+
+    Contagem *ficha = g_hash_table_lookup(c->fichas, id_produto);
+
+    if (ficha == NULL) {
+        ficha = malloc(sizeof(Contagem));
+        if (ficha == NULL) return;
+
+        ficha->id_produto = id_produto;
+        ficha->n_compradores = 1;
+
+        g_ptr_array_add(c->lista, ficha);
+
+        g_hash_table_insert(c->fichas, (gpointer)id_produto, ficha);
+    }
+
+    else {
+        ficha->n_compradores++;
+    }
+
 }
