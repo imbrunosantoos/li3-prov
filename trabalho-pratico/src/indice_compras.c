@@ -129,3 +129,27 @@ bool indice_compras_comprou(const IndiceCompras *ic, const char *id_cliente, con
     }
     return false;
 }
+
+static void percorrer_pagina(GHashTable *caderno, const char *id, VisitarId funcao, void *extra){
+    if (caderno == NULL || id == NULL || funcao == NULL) return;
+
+    GPtrArray *pagina = g_hash_table_lookup(caderno, id);
+
+    if (pagina == NULL) return;
+
+    for(guint i = 0; i < pagina->len; i++) {
+        funcao(g_ptr_array_index(pagina, i), extra);
+    }
+}
+
+void indice_compras_para_cada_comprador(const IndiceCompras *ic, const char *id_produto, VisitarId funcao, void *extra){
+    if (ic == NULL) return;
+
+    percorrer_pagina(ic->por_produto, id_produto, funcao, extra);
+}
+
+void indice_compras_para_cada_produto_comprado(const IndiceCompras *ic, const char *id_cliente, VisitarId funcao, void *extra){
+    if (ic == NULL) return;
+
+    percorrer_pagina (ic->por_cliente, id_cliente, funcao, extra);
+}
