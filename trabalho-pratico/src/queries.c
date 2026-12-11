@@ -236,13 +236,16 @@ typedef struct {
     GPtrArray *lista; // array que vai crescendo sozinho(não precisa saber o tamanho à partida)
 } CtxQ6;
 
+// chamada para cada produto que um comprador de X comprou- soma 1 na ficha desse produto
 static void q6_somar_produto(const char *id_produto, void *extra){
     CtxQ6 *c = extra;
 
+    // o índice entrega o id do próprio produto, por isso o X chega sempre com o mesmo endereço
     if (id_produto == c->id_x) return;
 
     Contagem *ficha = g_hash_table_lookup(c->fichas, id_produto);
 
+    // primeira vez que o produto aparece-ficha nova, na lista (para ordenar) e na tabela (para a achar)
     if (ficha == NULL) {
         ficha = malloc(sizeof(Contagem));
         if (ficha == NULL) return;
@@ -261,12 +264,14 @@ static void q6_somar_produto(const char *id_produto, void *extra){
 
 }
 
+// chamada para cada comprador de X: percorre os produtos que ele comprou
 static void q6_percorrer_comprador(const char *id_cliente, void *extra){
     CtxQ6 *c = extra;
 
     indice_compras_para_cada_produto_comprado(c->ic, id_cliente, q6_somar_produto, c);
 }
 
+// mais compradores em comum primeiro, e em empate, o id mais pequeno
 static gint comparar_fichas(gconstpointer a, gconstpointer b){
     const Contagem *x = a;
     const Contagem *y = b;
@@ -278,6 +283,7 @@ static gint comparar_fichas(gconstpointer a, gconstpointer b){
     return strcmp(x->id_produto, y->id_produto); 
 }
 
+// para cada comprador de X, soma 1 a cada outro produto que ele comprou-depois escreve os N com mais pontos
 void query6(const Dados *d, Output *o, char *const *args, int n_args){
     if (n_args < 2){
         output_fim_linha(o);
@@ -298,6 +304,7 @@ void query6(const Dados *d, Output *o, char *const *args, int n_args){
 
     c.ic = dados_get_indicecompras(d);
 
+    // o id do próprio produto, não o args[0]- é este endereço que o índice entrega
     c.id_x = produto_get_id(x);
     
     c.fichas = g_hash_table_new(g_direct_hash, g_direct_equal); // funcoes que fazem a tabela comparar enderecos
@@ -306,6 +313,7 @@ void query6(const Dados *d, Output *o, char *const *args, int n_args){
 
     indice_compras_para_cada_comprador(c.ic, c.id_x, q6_percorrer_comprador, &c);
 
+    // X sem compradores, ou eles só compraram o X-linha vazia, sem return pq libertamos tudo no fim
     if (c.lista->len == 0){
         output_fim_linha(o);
     }
@@ -323,6 +331,7 @@ void query6(const Dados *d, Output *o, char *const *args, int n_args){
         output_fim_linha(o);
     }
 
+    // a tabela só aponta para as fichas, quem as liberta é a lista
     g_hash_table_destroy(c.fichas);
     g_ptr_array_free(c.lista, TRUE);
 }

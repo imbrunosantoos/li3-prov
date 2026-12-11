@@ -95,7 +95,8 @@ void indice_compras_para_cada_comprador(const IndiceCompras *ic, const char *id_
  *
  * Os produtos vêm por ordem crescente de id, sem repetidos, e só contam as encomendas não
  * canceladas, quem chama nunca recebe a página: lê os ids um a um.
- *
+ * O id entregue é o do próprio Produto: o mesmo produto chega sempre com o mesmo ponteiro
+ * (a Q6 compara os produtos por endereço e depende disto)
  * @param ic         Índice onde procurar
  * @param id_cliente Id do cliente
  * @param funcao     Função chamada uma vez por produto, com o id do produto e o extra
