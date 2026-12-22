@@ -18,11 +18,12 @@ typedef struct estatisticaProduto{
 }EstatisticaProduto;
 
 // estatísticas de um cliente - privada,
-typedef struct estatisticaCliente{
-    int n;      // quantas avaliações o cliente fez
-    int soma;   // soma das classificações que deu
-}EstatisticaCliente;
-
+typedef struct estatisticaCliente
+{
+    int n;            // quantas avaliações o cliente fez
+    int soma;         // soma das classificações que deu
+    int nr_encomendas; // número de encomendas que o cliente fez
+} EstatisticaCliente;
 
 
 //uma posição do ranking-o produto e as unidades já calculadas
@@ -160,35 +161,75 @@ const Produto *gestor_estatisticas_ranking_get(const GestorEstatisticas *ge, int
     return ge->ranking[i].p;
 }
 
+static EstatisticaCliente *criar_cliente(GestorEstatisticas *ge, const char *id_cliente)
+{
+    EstatisticaCliente *ec = g_hash_table_lookup(ge->por_cliente, id_cliente);
+    if (ec == NULL) 
+    {
+        ec = calloc(1, sizeof(EstatisticaCliente));
+        if (ec == NULL)
+            return NULL;
+        g_hash_table_insert(ge->por_cliente, (gpointer)id_cliente, ec);
+    }
+
+    return ec;
+}
+
+bool gestor_estatisticas_registrar_encomenda(GestorEstatisticas *ge, const char *id_cliente, EstadoEncomenda estado)
+{
+    if (ge == NULL || id_cliente == NULL)
+        return false;
+    
+    if (estado == ENCOMENDA_CANCELADA)
+        return true;
+    
+    EstatisticaCliente *ec = criar_cliente(ge, id_cliente);
+
+    if (ec == NULL)
+        return false;
+    
+    ec->nr_encomendas++;
+    
+    return true;
+}
+
 // soma uma avaliação válida aos contadores do produto e do cliente
-bool gestor_estatisticas_registrar_avaliacao(GestorEstatisticas *ge, const char *id_cliente, const char *id_produto, int classificacao){
-    if (ge == NULL || id_cliente == NULL || id_produto == NULL) return false;
+bool gestor_estatisticas_registrar_avaliacao(GestorEstatisticas *ge, const char *id_cliente, const char *id_produto, int classificacao)
+{
+    if (ge == NULL || id_cliente == NULL || id_produto == NULL)
+        return false;
 
     // ---- produto ----
     EstatisticaProduto *ep = g_hash_table_lookup(ge->por_produto, id_produto);
-    if (ep == NULL){
+    if (ep == NULL)
+    {
         // primeira vez que aparece: cria os contadores todos a zero
         ep = calloc(1, sizeof(EstatisticaProduto));
-        if (ep == NULL) return false;
+        if (ep == NULL)
+            return false;
         g_hash_table_insert(ge->por_produto, (gpointer)id_produto, ep);
     }
 
-    if (classificacao == 1) ep->n1++;
-    else if (classificacao == 2) ep->n2++;
-    else if (classificacao == 3) ep->n3++;
-    else if (classificacao == 4) ep->n4++;
-    else if (classificacao == 5) ep->n5++;
-    else return false;   // nunca devia acontecer, a classificação já foi validada
+    if (classificacao == 1)
+        ep->n1++;
+    else if (classificacao == 2)
+        ep->n2++;
+    else if (classificacao == 3)
+        ep->n3++;
+    else if (classificacao == 4)
+        ep->n4++;
+    else if (classificacao == 5)
+        ep->n5++;
+    else
+        return false; // nunca devia acontecer, a classificação já foi validada
 
     ep->soma += classificacao;
 
     // ---- cliente ----
-    EstatisticaCliente *ec = g_hash_table_lookup(ge->por_cliente, id_cliente);
-    if (ec == NULL){
-        ec = calloc(1, sizeof(EstatisticaCliente));
-        if (ec == NULL) return false;
-        g_hash_table_insert(ge->por_cliente, (gpointer)id_cliente, ec);
-    }
+    EstatisticaCliente *ec = criar_cliente(ge, id_cliente);
+
+    if (ec == NULL)
+        return false;
 
     ec->n++;
     ec->soma += classificacao;

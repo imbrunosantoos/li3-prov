@@ -196,7 +196,7 @@ Dados *dados_carregar(const char *pasta, bool escrever_erros)
 
     escreve_caminhos(pasta, "encomendas", caminho_entrada, caminho_saida, sizeof(caminho_entrada));
 
-    if (carregar_encomendas(caminho_entrada, erros, d->encomendas, d->clientes) < 0)
+    if (carregar_encomendas(caminho_entrada, erros, d->encomendas, d->clientes, d->estatisticas) < 0)
         return carga_falha(d);
 
     escreve_caminhos(pasta, "linhas_encomenda", caminho_entrada, caminho_saida, sizeof(caminho_entrada));

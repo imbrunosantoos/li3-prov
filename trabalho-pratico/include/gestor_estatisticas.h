@@ -111,6 +111,15 @@ const Produto *gestor_estatisticas_ranking_get(const GestorEstatisticas *ge, int
 bool gestor_estatisticas_registrar_avaliacao(GestorEstatisticas *ge, const char *id_cliente, const char *id_produto, int classificacao);
 
 /**
+ * @brief Incrementa o número de encomendas de um dado cliente 
+ * @param ge            Gestor onde incrementar
+ * @param id_cliente    Id do cliente em questão
+ * @param estado        Estado da encomenda
+ * @return true se a encomenda foi registada, false se algum argumento for inválido. Uma encomenda cancelada também devolve true, mas não é contada
+ */
+bool gestor_estatisticas_registrar_encomenda(GestorEstatisticas *ge, const char *id_cliente, EstadoEncomenda estado);
+
+/**
  * @brief Devolve quantas avaliações com um dado número de estrelas um produto recebeu
  * @param ge       Gestor a consultar
  * @param id       Id do produto

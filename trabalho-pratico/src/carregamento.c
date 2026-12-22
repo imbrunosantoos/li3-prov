@@ -73,6 +73,7 @@ typedef struct {
 typedef struct {
     GestorEncomendas *ge;
     GestorClientes *gc;
+    GestorEstatisticas *gs;
 } CtxEncomendas;
  
 typedef struct {
@@ -137,7 +138,8 @@ static bool processar_encomenda (char **campos, int n, void *ctx) {
     if (!validar_linha_encomenda((const char **)campos, n))
         return false;
     // cascata: o id_cliente é o campo 1 (a encomenda só tem 4 campos)
-    if (gestor_clientes_procurar(c->gc, campos[1]) == NULL)
+    const Cliente *cli = gestor_clientes_procurar(c->gc, campos[1]);
+    if (cli == NULL)
         return false;
     // uma encomenda cancelada é válida, o estado só a exclui das estatísticas
     EstadoEncomenda estado;
@@ -146,7 +148,13 @@ static bool processar_encomenda (char **campos, int n, void *ctx) {
     if (!e)
         return false;
     // o gestor destrói a encomenda se a recusar
-    return gestor_encomendas_inserir(c->ge, e);
+
+    if(!gestor_encomendas_inserir(c->ge, e)) 
+        return false;
+
+    gestor_estatisticas_registrar_encomenda(c->gs, get_cliente_id(cli), estado);
+
+    return true;
 }
  
  
@@ -206,10 +214,12 @@ int carregar_produtos (const char *entrada, const char *erros, GestorProdutos *g
 }
  
  
-int carregar_encomendas (const char *entrada, const char *erros, GestorEncomendas *ge, GestorClientes *gc) {
+int carregar_encomendas (const char *entrada, const char *erros, GestorEncomendas *ge, GestorClientes *gc, GestorEstatisticas *gs) {
     CtxEncomendas c;
     c.ge = ge;
     c.gc = gc;
+    c.gs = gs;
+
     return carregar_ficheiro(entrada, erros, processar_encomenda, &c);
 }
  
