@@ -7,6 +7,7 @@
 #include "gestor_linhas_encomenda.h"
 #include "gestor_estatisticas.h"
 #include "validadores.h"
+#include "indice_compras.h"
 
 static int total = 0;
 static int falhas = 0;
@@ -227,6 +228,43 @@ static void teste_validar_id_normal(void)
     VERIFICA(validar_id("P00421", 'P'));
 }
 
+// ---------- Índice de compras
+
+// Função do tipo VisitarId usada no teste: soma 1 ao contador que vem no extra
+static void contar(const char *id, void *extra) {
+    (void)id;
+    int *contador = extra;
+    (*contador)++;
+}
+
+// Normal: o P000001 tem 2 compradores (o par repetido conta uma vez) e o C000002 comprou 1 produto
+// Limite: um produto sem compradores-erro: índice NULL não rebenta (nos dois, a função não é chamada)
+static void teste_indice_compras(void) {
+    IndiceCompras *ic = indice_compras_create();
+    indice_compras_registrar(ic, "C000001", "P000001", ENCOMENDA_PAGA);
+    indice_compras_registrar(ic, "C000002", "P000001", ENCOMENDA_PAGA);
+    indice_compras_registrar(ic, "C000002", "P000001", ENCOMENDA_ENTREGUE);
+    indice_compras_fechar(ic);
+
+    int n = 0;
+    indice_compras_para_cada_comprador(ic, "P000001", contar, &n);
+    VERIFICA(n == 2);
+
+    n = 0;
+    indice_compras_para_cada_produto_comprado(ic, "C000002", contar, &n);
+    VERIFICA(n == 1);
+
+    n = 0;
+    indice_compras_para_cada_comprador(ic, "P000009", contar, &n);
+    VERIFICA(n == 0);
+
+    n = 0;
+    indice_compras_para_cada_comprador(NULL, "P000001", contar, &n);
+    VERIFICA(n == 0);
+
+    indice_compras_destroy(ic);
+}
+
 int main(void) {
     teste_gestor_produtos_normal();
     teste_gestor_produtos_limite();
@@ -243,6 +281,7 @@ int main(void) {
     teste_validar_id_normal();
     teste_validar_id_limite();
     teste_validar_id_erro();
+    teste_indice_compras();
 
     
     printf("Testes: %d, falhas: %d\n", total, falhas);

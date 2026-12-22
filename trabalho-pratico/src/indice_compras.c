@@ -6,7 +6,7 @@
 
 // os dois "cadernos" do índice:
 // por_cliente: id do cliente -> página com os ids dos produtos que ele comprou
-// por_produto: id do produto -> página com os ids dos clientes que o compraramstruct indiceCompras 
+// por_produto: id do produto -> página com os ids dos clientes que o compraram
 struct indiceCompras{
     GHashTable *por_cliente;
     GHashTable *por_produto;
@@ -48,7 +48,7 @@ bool indice_compras_registrar(IndiceCompras *ic, const char *id_cliente, const c
         pagina_produto = g_ptr_array_new();
         g_hash_table_insert (ic->por_produto, (gpointer)id_produto, pagina_produto);
     }
-            g_ptr_array_add(pagina_produto, (gpointer)id_cliente);
+    g_ptr_array_add(pagina_produto, (gpointer)id_cliente);
             
     GPtrArray *pagina_cliente = g_hash_table_lookup(ic->por_cliente, id_cliente);
 
@@ -57,7 +57,7 @@ bool indice_compras_registrar(IndiceCompras *ic, const char *id_cliente, const c
         pagina_cliente = g_ptr_array_new();
         g_hash_table_insert (ic->por_cliente, (gpointer)id_cliente, pagina_cliente);
     }
-            g_ptr_array_add(pagina_cliente, (gpointer)id_produto);
+    g_ptr_array_add(pagina_cliente, (gpointer)id_produto);
 
     // os repetidos (o mesmo par em várias encomendas) ficam por agora, o fechar tira-os
     return true;
@@ -106,14 +106,14 @@ bool indice_compras_comprou(const IndiceCompras *ic, const char *id_cliente, con
     if (ic == NULL || id_cliente == NULL || id_produto == NULL) return false;
 
     // a página do cliente tem os produtos que ele comprou, já ordenados pelo fechar
-   GPtrArray *pagina = g_hash_table_lookup(ic->por_cliente, id_cliente);
-   // sem página- o cliente nunca comprou nada
-   if (pagina == NULL) return false;
+    GPtrArray *pagina = g_hash_table_lookup(ic->por_cliente, id_cliente);
+    // sem página- o cliente nunca comprou nada
+    if (pagina == NULL) return false;
 
-   guint inicio = 0;
-   guint fim = pagina->len;
-   // pesquisa binária
-   while(inicio < fim){
+    guint inicio = 0;
+    guint fim = pagina->len;
+    // pesquisa binária
+    while(inicio < fim){
         guint meio = inicio + (fim - inicio)/2;
         int r = strcmp (g_ptr_array_index(pagina, meio), id_produto);
 
@@ -128,4 +128,31 @@ bool indice_compras_comprou(const IndiceCompras *ic, const char *id_cliente, con
         else fim = meio;
     }
     return false;
+}
+
+// faz o trabalho das duas funções públicas-lê a página da chave no caderno e chama a funcao para cada id, sempre com o mesmo extra
+static void percorrer_pagina(GHashTable *caderno, const char *id, VisitarId funcao, void *extra){
+    if (caderno == NULL || id == NULL || funcao == NULL) return;
+
+    GPtrArray *pagina = g_hash_table_lookup(caderno, id);
+
+    if (pagina == NULL) return;
+
+    // a página nunca sai do índice- quem chamou só recebe os ids, um de cada vez
+    for(guint i = 0; i < pagina->len; i++) {
+        funcao(g_ptr_array_index(pagina, i), extra);
+    }
+}
+
+void indice_compras_para_cada_comprador(const IndiceCompras *ic, const char *id_produto, VisitarId funcao, void *extra){
+    // o ic tem de ser verificado aqui, porque a percorrer_pagina já só recebe o caderno
+    if (ic == NULL) return;
+
+    percorrer_pagina(ic->por_produto, id_produto, funcao, extra);
+}
+
+void indice_compras_para_cada_produto_comprado(const IndiceCompras *ic, const char *id_cliente, VisitarId funcao, void *extra){
+    if (ic == NULL) return;
+
+    percorrer_pagina (ic->por_cliente, id_cliente, funcao, extra);
 }

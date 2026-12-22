@@ -63,6 +63,10 @@ int interpretar_comandos(const Dados *d, const char *caminho_input, double tempo
             query3(d, o, campos + 1, n - 1);
             break;
 
+        case 6:
+            query6(d, o, campos + 1, n - 1);
+            break;
+            
         default:
             output_fim_linha(o);
             break;
