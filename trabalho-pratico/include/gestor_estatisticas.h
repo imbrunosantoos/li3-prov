@@ -19,12 +19,6 @@ typedef struct gestorEstatisticas GestorEstatisticas;
 GestorEstatisticas *gestor_estatisticas_create(void);
 
 /**
- * @brief       Liberta o gestor de estatísticas começando pelo array de gastos
- * @param ge    O gestor a ser destruido
- */
-void gestor_estatisticas_destroy(GestorEstatisticas *ge);
-
-/**
  * @brief Destrói o gestor e todas as estatísticas que ele contém
  *
  * @param ge Gestor a destruir (se for NULL não faz nada)
