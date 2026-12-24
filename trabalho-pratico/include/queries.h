@@ -31,6 +31,15 @@ void query2(const Dados *d, Output *o, char *const *args, int n_args);
 void query3(const Dados *d, Output *o, char *const *args, int n_args);
 
 /**
+ * @brief           Resume a atividade de um cliente: gasto, encomendas, categoria favorita e avaliações
+ * @param d         Estrutura de dados dos gestores.
+ * @param o         Onde a query escreve o resultado (o separador já vem definido)
+ * @param args      args[0]: id do cliente X;
+ * @param n_args    Número de argumentos (sempre 1)
+ */
+void query5(const Dados *d, Output *o, char *const *args, int n_args);
+
+/**
  * @brief           Recomenda os produtos mais comprados por quem comprou o produto X
  * @param d         Estrutura de dados dos gestores.
  * @param o         Onde a query escreve o resultado (o separador já vem definido)

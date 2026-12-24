@@ -17,12 +17,19 @@ typedef struct estatisticaProduto{
     int soma;   // soma das classificações, para a média
 }EstatisticaProduto;
 
-// estatísticas de um cliente - privada,
-typedef struct estatisticaCliente{
-    int n;      // quantas avaliações o cliente fez
-    int soma;   // soma das classificações que deu
-}EstatisticaCliente;
+typedef struct gastoCategoria{
+    const char *categoria;
+    int64_t total;
+}GastoCategoria;
 
+// estatísticas de um cliente - privada,
+typedef struct estatisticaCliente
+{
+    int n;            // quantas avaliações o cliente fez
+    int soma;         // soma das classificações que deu
+    int nr_encomendas; // número de encomendas que o cliente fez sem contar as canceladas
+    GArray *gastos;   // total de gastos do cliente por categoria
+} EstatisticaCliente;
 
 
 //uma posição do ranking-o produto e as unidades já calculadas
@@ -39,6 +46,16 @@ struct gestorEstatisticas{
     int n_ranking;          // quantas posições tem
 };
 
+static void destruir_cliente(void *p){
+    EstatisticaCliente *ec = p;
+
+    if (ec == NULL) return;
+
+    g_array_free(ec->gastos, TRUE);
+
+    free(ec);
+}
+
 GestorEstatisticas *gestor_estatisticas_create(void){
     // calloc - os campos começam a NULL, para o destroy ser seguro mesmo antes de tudo estar criado
     GestorEstatisticas *ge = calloc(1,sizeof(GestorEstatisticas));
@@ -47,7 +64,7 @@ GestorEstatisticas *gestor_estatisticas_create(void){
     // NULL - a chave aponta para o id do produto, que não é da tabela: quem o liberta é o produto    
     // free - cada estatística é criada com calloc no registrar_linha
     ge->por_produto = g_hash_table_new_full(g_str_hash, g_str_equal, NULL, free);
-    ge->por_cliente = g_hash_table_new_full(g_str_hash, g_str_equal, NULL, free);
+    ge->por_cliente = g_hash_table_new_full(g_str_hash, g_str_equal, NULL, destruir_cliente);
 
     return ge;
 }
@@ -160,40 +177,164 @@ const Produto *gestor_estatisticas_ranking_get(const GestorEstatisticas *ge, int
     return ge->ranking[i].p;
 }
 
+static EstatisticaCliente *criar_cliente(GestorEstatisticas *ge, const char *id_cliente)
+{
+    EstatisticaCliente *ec = g_hash_table_lookup(ge->por_cliente, id_cliente);
+    if (ec == NULL) 
+    {
+        ec = calloc(1, sizeof(EstatisticaCliente));
+        if (ec == NULL)
+            return NULL;
+        ec->gastos = g_array_new(FALSE, FALSE, sizeof(GastoCategoria));
+        g_hash_table_insert(ge->por_cliente, (gpointer)id_cliente, ec);
+    }
+
+    return ec;
+}
+
+bool gestor_estatisticas_registrar_encomenda(GestorEstatisticas *ge, const char *id_cliente, EstadoEncomenda estado)
+{
+    if (ge == NULL || id_cliente == NULL)
+        return false;
+    
+    if (estado == ENCOMENDA_CANCELADA)
+        return true;
+    
+    EstatisticaCliente *ec = criar_cliente(ge, id_cliente);
+
+    if (ec == NULL)
+        return false;
+    
+    ec->nr_encomendas++;
+    
+    return true;
+}
+
+bool gestor_estatisticas_registrar_gasto(GestorEstatisticas *ge, const char *id_cliente, const char *categoria, int64_t cents, EstadoEncomenda estado){
+    if (ge == NULL || id_cliente == NULL || categoria == NULL)
+        return false;
+
+    if (estado == ENCOMENDA_CANCELADA)
+        return true;
+
+    EstatisticaCliente *ec = criar_cliente(ge, id_cliente);
+
+    if (ec == NULL)
+        return false;
+
+    for(guint i = 0; i < ec->gastos->len; i++){
+        GastoCategoria *g = &g_array_index(ec->gastos, GastoCategoria, i);
+        if (!strcmp(g->categoria, categoria))
+        {
+            g->total += cents;
+            return true;
+        }
+    }
+
+    GastoCategoria novo;
+    novo.categoria = categoria;
+    novo.total = cents;
+
+    g_array_append_val(ec->gastos, novo);
+
+    return true;
+}
+
 // soma uma avaliação válida aos contadores do produto e do cliente
-bool gestor_estatisticas_registrar_avaliacao(GestorEstatisticas *ge, const char *id_cliente, const char *id_produto, int classificacao){
-    if (ge == NULL || id_cliente == NULL || id_produto == NULL) return false;
+bool gestor_estatisticas_registrar_avaliacao(GestorEstatisticas *ge, const char *id_cliente, const char *id_produto, int classificacao)
+{
+    if (ge == NULL || id_cliente == NULL || id_produto == NULL)
+        return false;
 
     // ---- produto ----
     EstatisticaProduto *ep = g_hash_table_lookup(ge->por_produto, id_produto);
-    if (ep == NULL){
+    if (ep == NULL)
+    {
         // primeira vez que aparece: cria os contadores todos a zero
         ep = calloc(1, sizeof(EstatisticaProduto));
-        if (ep == NULL) return false;
+        if (ep == NULL)
+            return false;
         g_hash_table_insert(ge->por_produto, (gpointer)id_produto, ep);
     }
 
-    if (classificacao == 1) ep->n1++;
-    else if (classificacao == 2) ep->n2++;
-    else if (classificacao == 3) ep->n3++;
-    else if (classificacao == 4) ep->n4++;
-    else if (classificacao == 5) ep->n5++;
-    else return false;   // nunca devia acontecer, a classificação já foi validada
+    if (classificacao == 1)
+        ep->n1++;
+    else if (classificacao == 2)
+        ep->n2++;
+    else if (classificacao == 3)
+        ep->n3++;
+    else if (classificacao == 4)
+        ep->n4++;
+    else if (classificacao == 5)
+        ep->n5++;
+    else
+        return false; // nunca devia acontecer, a classificação já foi validada
 
     ep->soma += classificacao;
 
     // ---- cliente ----
-    EstatisticaCliente *ec = g_hash_table_lookup(ge->por_cliente, id_cliente);
-    if (ec == NULL){
-        ec = calloc(1, sizeof(EstatisticaCliente));
-        if (ec == NULL) return false;
-        g_hash_table_insert(ge->por_cliente, (gpointer)id_cliente, ec);
-    }
+    EstatisticaCliente *ec = criar_cliente(ge, id_cliente);
+
+    if (ec == NULL)
+        return false;
 
     ec->n++;
     ec->soma += classificacao;
 
     return true;
+}
+
+int gestor_estatisticas_get_n_encomendas(const GestorEstatisticas *ge , const char *id)
+{
+    if (ge == NULL || id == NULL) return 0;
+
+    EstatisticaCliente *ec = g_hash_table_lookup(ge->por_cliente, id);
+
+    if (ec == NULL) return 0;
+
+    return ec->nr_encomendas;
+}
+
+int64_t gestor_estatisticas_get_gasto_cents(const GestorEstatisticas *ge, const char *id)
+{
+    if (ge == NULL || id == NULL) return 0;
+
+    EstatisticaCliente *ec = g_hash_table_lookup(ge->por_cliente, id);
+
+    if (ec == NULL) return 0;
+
+    int64_t sum = 0;
+
+    for(guint i = 0; i < ec->gastos->len; i++){
+        GastoCategoria *g = &g_array_index(ec->gastos, GastoCategoria, i);
+
+        sum += g->total;
+    }
+
+    return sum;
+}
+
+const char *gestor_estatisticas_get_categoria_favorita(const GestorEstatisticas *ge, const char *id)
+{
+    if (ge == NULL || id == NULL) return "";
+
+    EstatisticaCliente *ec = g_hash_table_lookup(ge->por_cliente, id);
+
+    if (ec == NULL) return "";
+
+    GastoCategoria *melhor = NULL;
+
+    for(guint i = 0; i < ec->gastos->len; i++)
+    {
+        GastoCategoria *g = &g_array_index(ec->gastos, GastoCategoria, i);
+
+        if(melhor == NULL || g->total > melhor->total || (g->total == melhor->total && strcmp(g->categoria, melhor->categoria) < 0))
+            melhor = g;
+    }
+
+    if (melhor == NULL) return "";
+
+    return melhor -> categoria;
 }
 
 // getters para a Q4 e a Q5 lerem os contadores
