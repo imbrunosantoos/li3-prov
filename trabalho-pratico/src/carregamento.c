@@ -185,10 +185,16 @@ static bool processar_linha (char **campos, int n, void *ctx) {
     if (!gestor_linha_encomenda_inserir(c->gl, l))
         return false;
     // só as linhas aceites contam, e o estado da encomenda diz se entram nas estatísticas
-    gestor_estatisticas_registrar_linha(c->gs, l, encomenda_get_estado_encomenda(enc));
+    EstadoEncomenda estado = encomenda_get_estado_encomenda(enc);
+
+    const char *id_cliente = encomenda_get_id_cliente(enc);
+
+    gestor_estatisticas_registrar_linha(c->gs, l, estado);
+
+    gestor_estatisticas_registrar_gasto(c->gs, id_cliente, produto_get_categoria(prod), linha_encomenda_subtotal_cents(l), estado);
 
     // regista a compra no índice: quem comprou é o dono da encomenda, e o estado serve para o índice ignorar as canceladas
-    indice_compras_registrar(c->ic, encomenda_get_id_cliente(enc), produto_get_id(prod), encomenda_get_estado_encomenda(enc));
+    indice_compras_registrar(c->ic, id_cliente, produto_get_id(prod), estado);
     return true;
 }
  

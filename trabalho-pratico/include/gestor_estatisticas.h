@@ -19,6 +19,12 @@ typedef struct gestorEstatisticas GestorEstatisticas;
 GestorEstatisticas *gestor_estatisticas_create(void);
 
 /**
+ * @brief       Liberta o gestor de estatísticas começando pelo array de gastos
+ * @param ge    O gestor a ser destruido
+ */
+void gestor_estatisticas_destroy(GestorEstatisticas *ge);
+
+/**
  * @brief Destrói o gestor e todas as estatísticas que ele contém
  *
  * @param ge Gestor a destruir (se for NULL não faz nada)
@@ -101,23 +107,58 @@ const Produto *gestor_estatisticas_ranking_get(const GestorEstatisticas *ge, int
 
 
 /**
- * @brief Soma uma avaliação válida aos contadores do produto e do cliente
+ * @brief               Soma uma avaliação válida aos contadores do produto e do cliente
  * @param ge            Gestor onde somar
  * @param id_cliente    Id do cliente (o que está guardado no próprio Cliente, usado como chave sem cópia)
  * @param id_produto    Id do produto
  * @param classificacao Classificação de 1 a 5
- * @return true se a avaliação foi registada, false se algum argumento for inválido
+ * @return              true se a avaliação foi registada, false se algum argumento for inválido
  */
 bool gestor_estatisticas_registrar_avaliacao(GestorEstatisticas *ge, const char *id_cliente, const char *id_produto, int classificacao);
 
 /**
- * @brief Incrementa o número de encomendas de um dado cliente 
+ * @brief               Incrementa o número de encomendas de um dado cliente 
  * @param ge            Gestor onde incrementar
  * @param id_cliente    Id do cliente em questão
  * @param estado        Estado da encomenda
- * @return true se a encomenda foi registada, false se algum argumento for inválido. Uma encomenda cancelada também devolve true, mas não é contada
+ * @return              true se a encomenda foi registada, false se algum argumento for inválido. Uma encomenda cancelada também devolve true, mas não é contada
  */
 bool gestor_estatisticas_registrar_encomenda(GestorEstatisticas *ge, const char *id_cliente, EstadoEncomenda estado);
+
+/**
+ * @brief               Adiciona quanto um cliente gastou numa categoria ao gasto dessa categoria
+ * @param ge            Gestor de estatisticas
+ * @param id_cliente    O id do cliente que gastou
+ * @param categoria     A categoria em questão. O texto não é copiado.
+ * @param cents         O gasto
+ * @param estado        O estado da encomenda em questão porque só encomendas não canceladas é que contam
+ * @return              true se o gasto foi registado, false se algum argumento for inválido. Uma cancelada também devolve true mas não conta.
+ */
+bool gestor_estatisticas_registrar_gasto(GestorEstatisticas *ge, const char *id_cliente, const char *categoria, int64_t cents, EstadoEncomenda estado);
+
+/**
+ * @brief Devolve o número de encomendas de um dado cliente
+ * @param ge O gestor de estatísticas
+ * @param id O id do cliente
+ * @return Devolve o número de encomendas não canceladas ou 0 se algum argumento for inválido
+ */
+int gestor_estatisticas_get_n_encomendas(const GestorEstatisticas *ge , const char *id);
+
+/**
+ * @brief Calcula o total gasto de todas as categorias em cents de um dado cliente
+ * @param ge O gestor de estatísticas
+ * @param id O id do cliente
+ * @return Devolve o total em cents que o cliente gastou nas diferentes categorias ou 0 se algum argumento for inválido 
+ */
+int64_t gestor_estatisticas_get_gasto_cents(const GestorEstatisticas *ge, const char *id);
+
+ /**
+ * @brief Calcula a categoria favorita de um dado cliente
+ * @param ge O gestor de estatísticas
+ * @param id O id do cliente
+ * @return Devolve a categoria favorita do cliente ou "" se algum argumento for inválido ou se o cliente não tiver gastos
+ */
+const char *gestor_estatisticas_get_categoria_favorita(const GestorEstatisticas *ge, const char *id);
 
 /**
  * @brief Devolve quantas avaliações com um dado número de estrelas um produto recebeu
