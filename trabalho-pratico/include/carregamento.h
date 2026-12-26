@@ -47,10 +47,11 @@ int carregar_produtos(const char *entrada, const char *erros, GestorProdutos *gp
  * @param erros   Caminho do ficheiro de erros a criar (com o cabeçalho original)
  * @param ge      Gestor onde inserir as encomendas válidas
  * @param gc      Gestor de clientes, só para consulta
+ * @param gs      Gestor de estatísticas
  * @return 0 se correu bem, -1 se não conseguiu abrir algum ficheiro
  */
 
-int carregar_encomendas(const char *entrada, const char *erros, GestorEncomendas *ge, GestorClientes *gc);
+int carregar_encomendas(const char *entrada, const char *erros, GestorEncomendas *ge, GestorClientes *gc, GestorEstatisticas *gs);
 
 /**
  * @brief Carrega as linhas de encomenda de um CSV

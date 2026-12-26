@@ -53,6 +53,19 @@ static void escrever_inteiro(Output *o, int valor)
     output_campo(o, txt);
 }
 
+static void escrever_media(Output *o, int soma, int n)
+{
+    double media = 0.0;
+
+    if(n > 0)
+        media = (double)soma/n;
+    
+    char txt[16];
+    snprintf(txt, sizeof(txt), "%.3f", media);
+
+    output_campo(o,txt);
+}
+
 //escreve a ficha de um produto, (unidade e a receita ja vem calculada do gestor de estatisticas)
 void query1(const Dados *d, Output *o, char *const *args, int n_args)
 {
@@ -219,6 +232,39 @@ void query3(const Dados *d, Output *o, char *const *args, int n_args)
 
     free(linhas);
 }
+
+// ---------- Q5
+void query5(const Dados *d, Output *o, char *const *args, int n_args){
+    if (n_args < 1)
+    {
+        output_fim_linha(o);
+        return;
+    }
+
+    if(gestor_clientes_procurar(dados_get_clientes(d),args[0])== NULL)
+    {
+        output_fim_linha(o);
+        return;
+    }
+
+    const GestorEstatisticas *ge = dados_get_estatisticas(d);
+
+    const char *id_cliente = args[0];
+    
+    escrever_euros(o,gestor_estatisticas_get_gasto_cents(ge,id_cliente));
+    
+    escrever_inteiro(o,gestor_estatisticas_get_n_encomendas(ge,id_cliente));
+
+    output_campo(o, gestor_estatisticas_get_categoria_favorita(ge,id_cliente));
+
+    escrever_inteiro(o,gestor_estatisticas_get_n_aval_cliente(ge,id_cliente));
+
+    escrever_media(o, gestor_estatisticas_get_soma_aval_cliente(ge, id_cliente),gestor_estatisticas_get_n_aval_cliente(ge, id_cliente));
+
+    output_fim_linha(o);
+}
+
+
 
 // ---------- Q6
 

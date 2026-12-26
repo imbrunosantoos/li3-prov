@@ -73,6 +73,7 @@ typedef struct {
 typedef struct {
     GestorEncomendas *ge;
     GestorClientes *gc;
+    GestorEstatisticas *gs;
 } CtxEncomendas;
  
 typedef struct {
@@ -137,7 +138,8 @@ static bool processar_encomenda (char **campos, int n, void *ctx) {
     if (!validar_linha_encomenda((const char **)campos, n))
         return false;
     // cascata: o id_cliente é o campo 1 (a encomenda só tem 4 campos)
-    if (gestor_clientes_procurar(c->gc, campos[1]) == NULL)
+    const Cliente *cli = gestor_clientes_procurar(c->gc, campos[1]);
+    if (cli == NULL)
         return false;
     // uma encomenda cancelada é válida, o estado só a exclui das estatísticas
     EstadoEncomenda estado;
@@ -146,7 +148,13 @@ static bool processar_encomenda (char **campos, int n, void *ctx) {
     if (!e)
         return false;
     // o gestor destrói a encomenda se a recusar
-    return gestor_encomendas_inserir(c->ge, e);
+
+    if(!gestor_encomendas_inserir(c->ge, e)) 
+        return false;
+
+    gestor_estatisticas_registrar_encomenda(c->gs, get_cliente_id(cli), estado);
+
+    return true;
 }
  
  
@@ -177,10 +185,16 @@ static bool processar_linha (char **campos, int n, void *ctx) {
     if (!gestor_linha_encomenda_inserir(c->gl, l))
         return false;
     // só as linhas aceites contam, e o estado da encomenda diz se entram nas estatísticas
-    gestor_estatisticas_registrar_linha(c->gs, l, encomenda_get_estado_encomenda(enc));
+    EstadoEncomenda estado = encomenda_get_estado_encomenda(enc);
+
+    const char *id_cliente = encomenda_get_id_cliente(enc);
+
+    gestor_estatisticas_registrar_linha(c->gs, l, estado);
+
+    gestor_estatisticas_registrar_gasto(c->gs, id_cliente, produto_get_categoria(prod), linha_encomenda_subtotal_cents(l), estado);
 
     // regista a compra no índice: quem comprou é o dono da encomenda, e o estado serve para o índice ignorar as canceladas
-    indice_compras_registrar(c->ic, encomenda_get_id_cliente(enc), produto_get_id(prod), encomenda_get_estado_encomenda(enc));
+    indice_compras_registrar(c->ic, id_cliente, produto_get_id(prod), estado);
     return true;
 }
  
@@ -206,10 +220,12 @@ int carregar_produtos (const char *entrada, const char *erros, GestorProdutos *g
 }
  
  
-int carregar_encomendas (const char *entrada, const char *erros, GestorEncomendas *ge, GestorClientes *gc) {
+int carregar_encomendas (const char *entrada, const char *erros, GestorEncomendas *ge, GestorClientes *gc, GestorEstatisticas *gs) {
     CtxEncomendas c;
     c.ge = ge;
     c.gc = gc;
+    c.gs = gs;
+
     return carregar_ficheiro(entrada, erros, processar_encomenda, &c);
 }
  
