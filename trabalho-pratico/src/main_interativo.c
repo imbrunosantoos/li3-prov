@@ -153,7 +153,7 @@ static int ler_opcao(void)
 }
 
 /**
- * @brief Main do programa interativo que ainda vai ser implementado numa próxima semana.
+* @brief Programa interativo: carrega o dataset e executa as queries pedidas até o utilizador sair
  */
 int main(int argc, char **argv)
 {
