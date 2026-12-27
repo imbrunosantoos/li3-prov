@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "queries.h" 
 
 int comparar_ficheiros(const char *obtido, const char *esperado)
 {
@@ -71,14 +72,14 @@ void avaliar_resultados(const char *caminho_input, const char *pasta_esperados, 
     size_t capi = 0;
     ssize_t lidosi;
 
-    int houve[4] = {0};
-    int certos[4] = {0};
+    int houve[N_QUERIES + 1] = {0};
+    int certos[N_QUERIES + 1] = {0};
 
     while ((lidosi = getline(&linei, &capi, fi)) != -1)
     {
         N++;
         numero = atoi(linei);
-        if (numero < 1 || numero > 3)
+           if (numero < 1 || numero > N_QUERIES)
             continue;
 
         char nome_ficheiro_ob[64];
@@ -100,7 +101,7 @@ void avaliar_resultados(const char *caminho_input, const char *pasta_esperados, 
             printf("Aviso: comando %d (Q%d) sem ficheiro para comparar\n", N, numero);
     }
 
-    for (int i = 1; i < 4; i++)
+    for (int i = 1; i <= N_QUERIES; i++)
     {
         printf("Q%d: %d de %d testes ok!\n", i, certos[i], houve[i]);
 

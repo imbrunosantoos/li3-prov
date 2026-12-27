@@ -233,6 +233,49 @@ void query3(const Dados *d, Output *o, char *const *args, int n_args)
     free(linhas);
 }
 
+
+// resumo das avaliações de um produto (os contadores já vêm calculados do gestor de estatísticas)
+void query4(const Dados *d, Output *o, char *const *args, int n_args)
+{
+    if (n_args < 1)
+    {
+        output_fim_linha(o);
+        return;
+    }
+
+    // produto inexistente: linha vazia
+    if (gestor_produtos_procurar(dados_get_produtos(d), args[0]) == NULL)
+    {
+        output_fim_linha(o);
+        return;
+    }
+
+    const GestorEstatisticas *ge = dados_get_estatisticas(d);
+
+    const char *id = args[0];
+
+    // quantas avaliações de cada número de estrelas
+    int n1 = gestor_estatisticas_get_n_aval_produto(ge, id, 1);
+    int n2 = gestor_estatisticas_get_n_aval_produto(ge, id, 2);
+    int n3 = gestor_estatisticas_get_n_aval_produto(ge, id, 3);
+    int n4 = gestor_estatisticas_get_n_aval_produto(ge, id, 4);
+    int n5 = gestor_estatisticas_get_n_aval_produto(ge, id, 5);
+
+    // o número de avaliações é a soma dos cinco contadores
+    int total = n1 + n2 + n3 + n4 + n5;
+
+    // sem avaliações, o escrever_media escreve 0.000
+    escrever_media(o, gestor_estatisticas_get_soma_aval_produto(ge, id), total);
+    escrever_inteiro(o, total);
+    escrever_inteiro(o, n1);
+    escrever_inteiro(o, n2);
+    escrever_inteiro(o, n3);
+    escrever_inteiro(o, n4);
+    escrever_inteiro(o, n5);
+    output_fim_linha(o);
+}
+
+
 // ---------- Q5
 void query5(const Dados *d, Output *o, char *const *args, int n_args){
     if (n_args < 1)
