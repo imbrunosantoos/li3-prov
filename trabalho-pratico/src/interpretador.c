@@ -8,6 +8,36 @@
 
 #define MAX_ARGS 6
 
+void executar_query(const Dados *d, Output *o, int numero, char *const *args, int n_args)
+{
+    switch (numero)
+        {
+        case 1:
+            query1(d, o, args, n_args);
+            break;
+
+        case 2:
+            query2(d, o, args , n_args);
+            break;
+
+        case 3:
+            query3(d, o, args, n_args);
+            break;
+
+        case 5:
+            query5(d, o, args, n_args);
+            break;
+            
+        case 6:
+            query6(d, o, args, n_args);
+            break;
+            
+        default:
+            output_fim_linha(o);
+            break;
+        }
+}
+
 int interpretar_comandos(const Dados *d, const char *caminho_input, double tempos[])
 {
     FILE *fp = fopen(caminho_input, "r");
@@ -19,11 +49,10 @@ int interpretar_comandos(const Dados *d, const char *caminho_input, double tempo
 
     char *line = NULL;
     size_t cap = 0;
-    ssize_t lidos;
 
     int N = 0;
 
-    while ((lidos = getline(&line, &cap, fp)) != -1)
+    while (getline(&line, &cap, fp) != -1)
     {
         N++;
         line[strcspn(line, "\r\n")] = '\0';
@@ -49,32 +78,7 @@ int interpretar_comandos(const Dados *d, const char *caminho_input, double tempo
         struct timespec inicio, fim;
         clock_gettime(CLOCK_REALTIME, &inicio);
 
-        switch (numero)
-        {
-        case 1:
-            query1(d, o, campos + 1, n - 1);
-            break;
-
-        case 2:
-            query2(d, o, campos + 1, n - 1);
-            break;
-
-        case 3:
-            query3(d, o, campos + 1, n - 1);
-            break;
-
-        case 5:
-            query5(d, o, campos + 1, n - 1);
-            break;
-            
-        case 6:
-            query6(d, o, campos + 1, n - 1);
-            break;
-            
-        default:
-            output_fim_linha(o);
-            break;
-        }
+        executar_query(d, o, numero, campos + 1, n-1 );
 
         clock_gettime(CLOCK_REALTIME, &fim);
         double decorrido = (fim.tv_sec - inicio.tv_sec) + (fim.tv_nsec - inicio.tv_nsec) / 1e9;

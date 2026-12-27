@@ -47,7 +47,7 @@ bool validar_sem_espacos(const char *str);
 bool  validar_preco (const char *texto, int64_t *cents);
 
 /**
- * @brief Valida uma quantidade, que tem de ser um inteiro positivo sem zeros à esquerda
+ * @brief Valida uma quantidade, que tem de ser um inteiro positivo sem zeros à esquerda e até INT_MAX
  * @param texto      Quantidade a validar
  * @param quantidade Se não for NULL, recebe o valor convertido
  * @return true se for válida, false caso contrário
