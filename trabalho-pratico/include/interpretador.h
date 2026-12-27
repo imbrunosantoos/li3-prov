@@ -1,6 +1,17 @@
 #ifndef INTERPRETADOR_H
 #define INTERPRETADOR_H
 #include "dados.h"
+#include "output.h"
+
+/**
+ * @brief               Função que puxa a query correspondente ou mete '\n' no caso de não haver query correspondente.
+ * @param d             As estruturas de Dados para as queries
+ * @param o             Onde escrever o resultado
+ * @param numero        Número da query
+ * @param args          Argumentos da query, sem o número dela
+ * @param n_args        O número de campos
+ */
+void executar_query(const Dados *d, Output *o, int numero, char *const *args, int n_args);
 
 /**
  * @brief               Função que interpreta os comandos das queries.
