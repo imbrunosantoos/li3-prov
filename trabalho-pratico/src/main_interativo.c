@@ -2,6 +2,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include "dados.h"
+#include "validadores.h"
+#include "interpretador.h"
+#include "output.h"
 
 
 static void mostrar_menu(void)
@@ -32,6 +35,78 @@ static char *ler_linha(const char *pergunta)
     linha[strcspn(linha, "\r\n")] = '\0';
 
     return linha;
+}
+
+static char *ler_id(const char *pergunta, char prefixo)
+{   
+    char *linha;
+    while((linha = ler_linha(pergunta)) != NULL)
+    {
+        if(validar_id(linha, prefixo)) return linha;
+
+        fprintf(stderr,"Identificador inválido!\n");
+
+        free(linha);
+    }
+
+    return NULL;
+}   
+
+static char *ler_n(void)
+{   
+    char *linha;
+
+    while((linha = ler_linha( "Número de produtos (N): ")) != NULL)
+    {
+        if(validar_quantidade(linha, NULL)) return linha;
+
+        fprintf(stderr,"N tem de ser um inteiro positivo!\n");
+
+        free(linha);
+    }
+
+    return NULL;   
+}
+
+static int ler_argumentos(int opc, char **args)
+{
+    switch (opc)
+    {
+    case 1:
+    case 4:
+        args[0] = ler_id("Identificador do produto: ",'P');
+
+        return 1;
+
+    case 2:
+        args[0] = ler_n();
+        args[1] = ler_linha("Categoria (Enter para todas): ");
+
+        if(args[1] == NULL || args[1][0] == '\0') return 1;
+
+        return 2;
+
+    case 3:
+        args[0] = ler_id("Identificador da encomenda: ",'O');
+
+        return 1;
+    
+    case 5:
+        args[0] = ler_id("Identificador do cliente: ",'C');
+
+        return 1;
+
+    case 6:
+        args[0] = ler_id("Identificador do produto: ",'P');
+        args[1] = ler_n();
+
+        if (args[1] == NULL) return 1;
+
+        return 2;
+
+    default:
+        return 0;
+    }
 }
 
 static int ler_opcao(void)
@@ -91,8 +166,11 @@ int main(int argc, char **argv)
     printf ("Dataset carregado!\n");
 
     mostrar_menu();
-    
+
     int opc;
+    Output *o = output_ecra(';');
+
+    
 
     while((opc = ler_opcao()) != 0)
     {
@@ -102,9 +180,19 @@ int main(int argc, char **argv)
         }
         else
         {
-             printf ("Escolheu a query %d\n", opc);
+             char *args[2] = {NULL, NULL};
+
+             int n = ler_argumentos(opc,args);
+
+             if(args[0] != NULL) executar_query(d, o, opc, args, n );
+
+             free(args[0]);
+             free(args[1]);
         }
     }
+
+    output_fechar(o);
+
     dados_destruir(d);
     
     return 0;
