@@ -6,7 +6,9 @@
 #include "interpretador.h"
 #include "output.h"
 
-
+/**
+ * @brief Mostra as queries disponíveis e a opção de sair
+ */
 static void mostrar_menu(void)
 {
     printf("1 - Resumo de um produto\n"
@@ -18,6 +20,11 @@ static void mostrar_menu(void)
             "0 - Sair\n");
 }
 
+/**
+ * @brief          Faz uma pergunta e lê a resposta, sem o fim de linha
+ * @param pergunta Texto a mostrar
+ * @return         Linha lida (a libertar com free), ou NULL se a entrada acabar (Ctrl+D)
+ */
 static char *ler_linha(const char *pergunta)
 {
     printf("%s", pergunta);
@@ -37,6 +44,12 @@ static char *ler_linha(const char *pergunta)
     return linha;
 }
 
+/**
+ * @brief          Pede um identificador até ser válido
+ * @param pergunta Texto a mostrar
+ * @param prefixo  Letra da entidade ('P', 'O' ou 'C')
+ * @return         Identificador (a libertar com free), ou NULL se a entrada acabar
+ */
 static char *ler_id(const char *pergunta, char prefixo)
 {   
     char *linha;
@@ -52,6 +65,10 @@ static char *ler_id(const char *pergunta, char prefixo)
     return NULL;
 }   
 
+/**
+ * @brief  Pede o número de produtos até ser um inteiro positivo
+ * @return N em texto (a libertar com free), ou NULL se a entrada acabar
+ */
 static char *ler_n(void)
 {   
     char *linha;
@@ -68,6 +85,12 @@ static char *ler_n(void)
     return NULL;   
 }
 
+/**
+ * @brief      Pede os argumentos de uma query
+ * @param opc  Número da query (1 a 6)
+ * @param args Onde guardar os argumentos (2 posições, a libertar com free)
+ * @return     Número de argumentos a passar à query
+ */
 static int ler_argumentos(int opc, char **args)
 {
     switch (opc)
@@ -109,6 +132,10 @@ static int ler_argumentos(int opc, char **args)
     }
 }
 
+/**
+ * @brief  Pede o número da query a executar
+ * @return 1 a 6 se for uma query, 0 para sair (ou Ctrl+D), -1 se for inválida
+ */
 static int ler_opcao(void)
 {
     char *texto = ler_linha("Que query deseja executar? (0 para sair): ");

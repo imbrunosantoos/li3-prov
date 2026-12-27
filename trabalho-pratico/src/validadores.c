@@ -3,6 +3,7 @@
 #include <ctype.h>
 #include <stdlib.h>
 #include <stdbool.h>
+#include <limits.h>
 
 bool validar_linha_avaliacao (const char **campos, int n_campos) {
     if (n_campos < 6) return false;
@@ -113,7 +114,7 @@ bool validar_quantidade (const char *texto, int *quantidade) {
         if (!isdigit((unsigned char)texto[i])) return false;
     }
     long val = atol(texto);
-    if (val < 1) return false;
+    if (val < 1 || val > INT_MAX) return false;
     // quantidade é opcional: quem só quer validar passa NULL
     if (quantidade != NULL) {
         *quantidade = (int)val;
