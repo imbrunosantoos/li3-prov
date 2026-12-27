@@ -4,6 +4,7 @@
 #include "comparador.h"
 #include "interpretador.h"
 #include "dados.h"
+#include "queries.h"
 
 int main(int argc, char **argv)
 {
@@ -24,7 +25,7 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    double tempo[4] = {0};
+    double tempo[N_QUERIES + 1] = {0};
     if (interpretar_comandos(d, argv[2], tempo) == -1)
     {
         dados_destruir(d);

@@ -79,7 +79,7 @@ int interpretar_comandos(const Dados *d, const char *caminho_input, double tempo
         clock_gettime(CLOCK_REALTIME, &fim);
         double decorrido = (fim.tv_sec - inicio.tv_sec) + (fim.tv_nsec - inicio.tv_nsec) / 1e9;
 
-        if (tempos != NULL && numero > 0 && numero < 4)
+       if (tempos != NULL && numero >= 1 && numero <= N_QUERIES)
         {
             tempos[numero] += decorrido;
         }
